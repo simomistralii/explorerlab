@@ -293,7 +293,7 @@ def architecture(found: list[Chain]) -> str:
         body.append(f'<rect x="940" y="{y}" width="220" height="40" rx="10" fill="#0b1230" '
                     f'stroke="{chain.colour}" stroke-width="1.4"/>')
         body.append(f'<circle cx="962" cy="{y + 20}" r="6" fill="{chain.colour}"/>')
-        body.append(_text(978, y + 25, f"{chain.name} node", size=14, fill=INK))
+        body.append(_text(978, y + 25, chain.name, size=14, fill=INK))
         body.append(_text(1146, y + 25, chain.kind, size=11, fill=DIM, anchor="end"))
         body.append(f'<path d="M870 165 C905 165 905 {y + 20} 938 {y + 20}" fill="none" stroke="{chain.colour}" '
                     f'stroke-opacity="0.8" stroke-width="1.5" class="flow"/>')

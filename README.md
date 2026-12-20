@@ -18,7 +18,7 @@ No explorer API · no hosted indexer · no telemetry · no keys · no transactio
 <!-- figures:stats -->
 | chains | hosts refused by name | keys held | Python tests | front-end tests |
 | :---: | :---: | :---: | :---: | :---: |
-| **5** | **44** (17 explorers, 27 hosted RPC) | **0** | **108** (50 end to end) | **9** |
+| **5** | **44** (17 explorers, 27 hosted RPC) | **0** | **109** (51 end to end) | **9** |
 <!-- /figures:stats -->
 
 ```console

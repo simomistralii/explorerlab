@@ -152,6 +152,17 @@ def test_version_from_both_entry_points(tmp_path: Path) -> None:
     assert script.stdout.strip() == module.stdout.strip() == f"explorerlab {__version__}"
 
 
+def test_the_package_under_test_is_the_one_intended() -> None:
+    import explorerlab
+
+    location = Path(explorerlab.__file__).resolve()
+    if INSTALLED:
+        assert ROOT / "src" not in location.parents, f"testing the checkout, not the wheel: {location}"
+        assert (location.parent / "web" / "index.html").is_file(), "the wheel carries no front end"
+    else:
+        assert location.parent.name == "explorerlab"
+
+
 def test_no_command_prints_usage_and_exits_2(tmp_path: Path) -> None:
     result = _run(cwd=tmp_path)
     assert result.returncode == 2

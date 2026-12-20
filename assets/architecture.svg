@@ -35,27 +35,27 @@
 <path d="M608 165 l-9 -5 v10 z" fill="#a78bfa"/>
 <rect x="940" y="70" width="220" height="40" rx="10" fill="#0b1230" stroke="#f7931a" stroke-width="1.4"/>
 <circle cx="962" cy="90" r="6" fill="#f7931a"/>
-<text x="978" y="95" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Bitcoin node</text>
+<text x="978" y="95" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Bitcoin</text>
 <text x="1146" y="95" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">bitcoin</text>
 <path d="M870 165 C905 165 905 90 938 90" fill="none" stroke="#f7931a" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
 <rect x="940" y="122" width="220" height="40" rx="10" fill="#0b1230" stroke="#8a92f8" stroke-width="1.4"/>
 <circle cx="962" cy="142" r="6" fill="#8a92f8"/>
-<text x="978" y="147" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Ethereum node</text>
+<text x="978" y="147" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Ethereum</text>
 <text x="1146" y="147" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
 <path d="M870 165 C905 165 905 142 938 142" fill="none" stroke="#8a92f8" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
 <rect x="940" y="174" width="220" height="40" rx="10" fill="#0b1230" stroke="#f0b90b" stroke-width="1.4"/>
 <circle cx="962" cy="194" r="6" fill="#f0b90b"/>
-<text x="978" y="199" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">BNB Smart Chain node</text>
+<text x="978" y="199" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">BNB Smart Chain</text>
 <text x="1146" y="199" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
 <path d="M870 165 C905 165 905 194 938 194" fill="none" stroke="#f0b90b" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
 <rect x="940" y="226" width="220" height="40" rx="10" fill="#0b1230" stroke="#a46cf5" stroke-width="1.4"/>
 <circle cx="962" cy="246" r="6" fill="#a46cf5"/>
-<text x="978" y="251" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Polygon node</text>
+<text x="978" y="251" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Polygon</text>
 <text x="1146" y="251" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
 <path d="M870 165 C905 165 905 246 938 246" fill="none" stroke="#a46cf5" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
 <rect x="940" y="278" width="220" height="40" rx="10" fill="#0b1230" stroke="#14f195" stroke-width="1.4"/>
 <circle cx="962" cy="298" r="6" fill="#14f195"/>
-<text x="978" y="303" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Solana node</text>
+<text x="978" y="303" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Solana</text>
 <text x="1146" y="303" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">solana</text>
 <path d="M870 165 C905 165 905 298 938 298" fill="none" stroke="#14f195" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
 <text x="1160" y="342" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#8b9bb4" text-anchor="end">yours: localhost unless you say otherwise</text>

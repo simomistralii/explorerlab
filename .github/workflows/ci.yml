@@ -74,6 +74,7 @@ jobs:
       - name: End-to-end tests against the installed package and its own front end
         env:
           EXPLORERLAB_E2E_INSTALLED: "1"
+        # From the checkout root, so `tests.support` imports; the package itself
+        # lives in src/, which is not on the path, so `import explorerlab` is the wheel.
         run: |
-          cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:cacheprovider --rootdir "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/tests/test_e2e.py"
+          "$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:cacheprovider tests/test_e2e.py

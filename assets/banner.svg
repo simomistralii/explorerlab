@@ -23,7 +23,7 @@
 <rect x="340" y="250" width="274" height="34" rx="17" fill="#34d399" fill-opacity="0.12" stroke="#34d399" stroke-opacity="0.7"/>
 <text x="477" y="272" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#34d399" text-anchor="middle">0 keys · 0 writes to a chain</text>
 <rect x="626" y="250" width="103" height="34" rx="17" fill="#a78bfa" fill-opacity="0.12" stroke="#a78bfa" stroke-opacity="0.7"/>
-<text x="677.5" y="272" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#a78bfa" text-anchor="middle">117 tests</text>
+<text x="677.5" y="272" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#a78bfa" text-anchor="middle">118 tests</text>
 <text x="56" y="322" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">v0.1.0 · built on chainlab · Python + React · MIT</text>
 <circle cx="930" cy="180" r="118" fill="none" stroke="#a78bfa" stroke-opacity="0.35" stroke-dasharray="2 7" class="spin"/>
 <circle cx="930" cy="180" r="144" fill="none" stroke="#22d3ee" stroke-opacity="0.12"/>
