@@ -37,8 +37,11 @@ protect.
 * **It is unaudited.** Treat it as software you should read before pointing it
   at a node that matters.
 
-## Reporting
+## Reporting a vulnerability
 
-Open an issue at https://github.com/simomistralii/explorerlab/issues, or mail
-the address in the GitHub profile for anything you would rather not post
-publicly.
+Use GitHub's private vulnerability reporting: the **Security** tab of this repository,
+then **Report a vulnerability**. If that button is not shown, email **iamsimoka@gmail.com** with the
+subject `[security] explorerlab`. Please do not open a public issue for a vulnerability.
+A wrong value or a crash with no security consequence is welcome as a normal issue.
+
+The [shared security policy](https://github.com/simomistralii/.github/blob/main/SECURITY.md) says what to include and what happens next.
