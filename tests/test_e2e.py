@@ -13,6 +13,7 @@ wheel: the front end must then come from inside the package.
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import importlib.util
 import json
@@ -142,14 +143,14 @@ def workdir(tmp_path: Path, nodes: Nodes) -> Path:
 
 # -- the command line -----------------------------------------------------------
 def test_version_from_both_entry_points(tmp_path: Path) -> None:
-    from explorerlab import __version__
+    import explorerlab
 
     script = _run("--version", cwd=tmp_path)
     module = subprocess.run(
         [sys.executable, "-m", "explorerlab", "--version"], cwd=tmp_path, capture_output=True, text=True
     )
     assert script.returncode == 0 and module.returncode == 0
-    assert script.stdout.strip() == module.stdout.strip() == f"explorerlab {__version__}"
+    assert script.stdout.strip() == module.stdout.strip() == f"explorerlab {explorerlab.__version__}"
 
 
 def test_the_package_under_test_is_the_one_intended() -> None:
@@ -310,11 +311,9 @@ def served(nodes: Nodes, tmp_path_factory: pytest.TempPathFactory) -> Iterator[S
     server = Served(port, workdir, process)
     deadline = time.monotonic() + 30
     while True:
-        try:
+        with contextlib.suppress(OSError):  # not listening yet: try again until the deadline
             if server.request("GET", "/api/version")[0] == 200:
                 break
-        except OSError:
-            pass
         if process.poll() is not None or time.monotonic() > deadline:
             process.kill()
             raise AssertionError(f"serve did not start: {process.communicate()}")

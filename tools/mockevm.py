@@ -269,7 +269,7 @@ def main() -> None:
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        pass
+        print("\nstopping")  # Ctrl-C is how this is meant to end
     finally:
         server.server_close()
 
