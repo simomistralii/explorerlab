@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-label="architecture: browser, explorerlab, chainlab, your nodes">
+<title>architecture: browser, explorerlab, chainlab, your nodes</title>
+<style>.flow{stroke-dasharray:7 9;animation:flow 1.4s linear infinite}@keyframes flow{to{stroke-dashoffset:-32}}.deny{animation:deny 2.4s ease-in-out infinite}@keyframes deny{0%,100%{opacity:.55}50%{opacity:1}} @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style>
+<defs>
+<linearGradient id="a-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#050816"/><stop offset="0.55" stop-color="#0a1030"/><stop offset="1" stop-color="#140a2e"/></linearGradient>
+<pattern id="a-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#1d2a55" stroke-width="0.6"/></pattern>
+<linearGradient id="a-edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset="0.5" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
+<filter id="a-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1200" height="430" rx="18" fill="url(#a-bg)"/>
+<rect width="1200" height="430" rx="18" fill="url(#a-grid)" opacity="0.55"/>
+<rect x="1" y="1" width="1198" height="428" rx="17" fill="none" stroke="url(#a-edge)" stroke-opacity="0.55"/>
+<text x="40" y="46" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="400" fill="#22d3ee" text-anchor="start">// how a page is built</text>
+<rect x="40" y="90" width="210" height="150" rx="14" fill="#0b1230" stroke="#22d3ee" stroke-width="1.6"/>
+<text x="58" y="120" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="17" font-weight="700" fill="#22d3ee" text-anchor="start">browser</text>
+<text x="58" y="146" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">React + TypeScript</text>
+<text x="58" y="167" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">same origin only</text>
+<text x="58" y="188" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">no CDN, no fonts,</text>
+<text x="58" y="209" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">no analytics</text>
+<rect x="300" y="90" width="260" height="150" rx="14" fill="#0b1230" stroke="#a78bfa" stroke-width="1.6"/>
+<text x="318" y="120" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="17" font-weight="700" fill="#a78bfa" text-anchor="start">explorerlab</text>
+<text x="318" y="146" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">routes (a pure function)</text>
+<text x="318" y="167" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">views per chain kind</text>
+<text x="318" y="188" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">search: shape, then node</text>
+<text x="318" y="209" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">quorum: N nodes, 1 question</text>
+<rect x="610" y="90" width="260" height="150" rx="14" fill="#0b1230" stroke="#f472b6" stroke-width="1.6"/>
+<text x="628" y="120" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="17" font-weight="700" fill="#f472b6" text-anchor="start">chainlab</text>
+<text x="628" y="146" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">one endpoint policy</text>
+<text x="628" y="167" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">one JSON-RPC client</text>
+<text x="628" y="188" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">fallback + provenance</text>
+<text x="628" y="209" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">hardened HTTP server</text>
+<line x1="250" y1="165" x2="298" y2="165" stroke="#22d3ee" stroke-width="2" class="flow"/>
+<path d="M298 165 l-9 -5 v10 z" fill="#22d3ee"/>
+<line x1="560" y1="165" x2="608" y2="165" stroke="#a78bfa" stroke-width="2" class="flow"/>
+<path d="M608 165 l-9 -5 v10 z" fill="#a78bfa"/>
+<rect x="940" y="70" width="220" height="40" rx="10" fill="#0b1230" stroke="#f7931a" stroke-width="1.4"/>
+<circle cx="962" cy="90" r="6" fill="#f7931a"/>
+<text x="978" y="95" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Bitcoin node</text>
+<text x="1146" y="95" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">bitcoin</text>
+<path d="M870 165 C905 165 905 90 938 90" fill="none" stroke="#f7931a" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
+<rect x="940" y="122" width="220" height="40" rx="10" fill="#0b1230" stroke="#8a92f8" stroke-width="1.4"/>
+<circle cx="962" cy="142" r="6" fill="#8a92f8"/>
+<text x="978" y="147" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Ethereum node</text>
+<text x="1146" y="147" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
+<path d="M870 165 C905 165 905 142 938 142" fill="none" stroke="#8a92f8" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
+<rect x="940" y="174" width="220" height="40" rx="10" fill="#0b1230" stroke="#f0b90b" stroke-width="1.4"/>
+<circle cx="962" cy="194" r="6" fill="#f0b90b"/>
+<text x="978" y="199" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">BNB Smart Chain node</text>
+<text x="1146" y="199" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
+<path d="M870 165 C905 165 905 194 938 194" fill="none" stroke="#f0b90b" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
+<rect x="940" y="226" width="220" height="40" rx="10" fill="#0b1230" stroke="#a46cf5" stroke-width="1.4"/>
+<circle cx="962" cy="246" r="6" fill="#a46cf5"/>
+<text x="978" y="251" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Polygon node</text>
+<text x="1146" y="251" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
+<path d="M870 165 C905 165 905 246 938 246" fill="none" stroke="#a46cf5" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
+<rect x="940" y="278" width="220" height="40" rx="10" fill="#0b1230" stroke="#14f195" stroke-width="1.4"/>
+<circle cx="962" cy="298" r="6" fill="#14f195"/>
+<text x="978" y="303" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Solana node</text>
+<text x="1146" y="303" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">solana</text>
+<path d="M870 165 C905 165 905 298 938 298" fill="none" stroke="#14f195" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
+<text x="1160" y="342" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#8b9bb4" text-anchor="end">yours: localhost unless you say otherwise</text>
+<rect x="300" y="300" width="570" height="96" rx="14" fill="#fb7185" fill-opacity="0.07" stroke="#fb7185" stroke-dasharray="5 5" class="deny"/>
+<text x="320" y="330" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" font-weight="700" fill="#fb7185" text-anchor="start">refused before a socket opens</text>
+<text x="320" y="356" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="start">17 explorer APIs · 27 hosted RPC providers · any other machine</text>
+<text x="320" y="378" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#8b9bb4" text-anchor="start">eth_sendRawTransaction and every other write: not on the allowlist</text>
+<line x1="735" y1="240" x2="735" y2="298" stroke="#fb7185" stroke-width="2" class="flow"/>
+<text x="745" y="276" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="18" font-weight="700" fill="#fb7185" text-anchor="start">✕</text>
+</svg>

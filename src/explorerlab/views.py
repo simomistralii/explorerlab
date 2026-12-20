@@ -13,15 +13,64 @@ empty list that looks like "no transactions".
 
 from __future__ import annotations
 
-import statistics
+import base64
+import binascii
+import re
 from typing import Any
 
 from chainlab.adapters.base import ChainAdapter
 from chainlab.adapters.bitcoin import BitcoinAdapter
 from chainlab.crypto import secp256k1
 from chainlab.crypto.keccak import keccak_256
-from chainlab.errors import RpcError, ValidationError
+from chainlab.endpoints import AllEndpointsFailed
+from chainlab.errors import RpcError, TransportError, ValidationError
 from chainlab.units import format_units
+
+
+class NotFound(ValidationError):
+    """The node answered, and what was asked for is not on its chain.
+
+    A subclass of chainlab's ValidationError so every caller that handled "bad
+    input" still handles it; the routes turn it into a 404 instead of a 400.
+    """
+
+
+#: Bitcoin Core's RPC codes for "no such block" (-5, RPC_INVALID_ADDRESS_OR_KEY,
+#: which getblock uses for an unknown hash) and "height out of range" (-8).
+BITCOIN_NOT_FOUND_CODES = {-5, -8}
+#: How far back from the tip to look for a slot that has a block: a leader can
+#: skip its slot, and then getBlock answers null for it.
+SOLANA_SKIPPED_SLOT_LOOKBACK = 32
+
+
+_RPC_CODE = re.compile(r"\(code (-?\d+)\)\s*$")
+
+
+def rpc_codes(exc: BaseException) -> set[int] | None:
+    """The JSON-RPC error codes the node(s) answered with, or None.
+
+    chainlab's FallbackClient tries every endpoint and, when none succeeds,
+    raises AllEndpointsFailed, a TransportError, even when each node did
+    answer, just with a JSON-RPC error. A view needs to tell "the node said no
+    such block" from "the node is down", so this reads the code each endpoint
+    answered with. None means at least one endpoint never answered at all.
+    """
+    if isinstance(exc, RpcError):
+        return {exc.code} if exc.code is not None else None
+    if isinstance(exc, AllEndpointsFailed):
+        codes: set[int] = set()
+        for attempt in exc.attempts:
+            match = _RPC_CODE.search(attempt.error or "")
+            if match is None:
+                return None
+            codes.add(int(match.group(1)))
+        return codes or None
+    return None
+
+
+def node_answered_with_error(exc: BaseException) -> bool:
+    """True when every endpoint answered, and answered with a JSON-RPC error."""
+    return rpc_codes(exc) is not None
 
 
 def hexint(value: Any, default: int | None = None) -> int | None:
@@ -92,10 +141,13 @@ def amount(spec: Any, value: int | None) -> dict[str, Any] | None:
 
 
 def _fee_summary(fees: list[int]) -> dict[str, Any]:
+    # Integer arithmetic: a fee in wei passes 2**53 at about 0.009 ETH, past
+    # which a float mean is no longer the exact average of the receipts.
+    average = sum(fees) // len(fees) if fees else None
     return {
         "samples": len(fees),
-        "average": str(int(statistics.fmean(fees))) if fees else None,
-        "average_gwei": _gwei(int(statistics.fmean(fees))) if fees else None,
+        "average": str(average) if average is not None else None,
+        "average_gwei": _gwei(average),
         "min": str(min(fees)) if fees else None,
         "max": str(max(fees)) if fees else None,
     }
@@ -143,7 +195,7 @@ def _evm_block(adapter: ChainAdapter, source: Source, identifier: int | str) -> 
     else:
         payload = source.call("eth_getBlockByHash", identifier, False)
     if payload is None:
-        raise ValidationError(f"block {identifier!r} not found on {adapter.chain}")
+        raise NotFound(f"block {identifier!r} not found on {adapter.chain}")
 
     txids = list(payload.get("transactions") or [])
     gas_used = hexint(payload.get("gasUsed"))
@@ -182,16 +234,10 @@ def _evm_block(adapter: ChainAdapter, source: Source, identifier: int | str) -> 
             "limit": gas_limit,
             "base_fee": hexint(payload.get("baseFeePerGas")),
             "base_fee_gwei": _gwei(hexint(payload.get("baseFeePerGas"))),
-            "utilization": round(gas_used / gas_limit, 4) if gas_used and gas_limit else None,
+            # An empty block used 0% of its gas: that is an answer, not a gap.
+            "utilization": round(gas_used / gas_limit, 4) if gas_used is not None and gas_limit else None,
         },
-        "fee": {
-            **_fee_summary(fees),
-            "note": (
-                f"average over the first {len(sample)} transaction receipts, not the whole block"
-                if len(txids) > len(sample)
-                else "average over every transaction receipt in the block"
-            ),
-        },
+        "fee": {**_fee_summary(fees), "note": _fee_note(len(fees), len(sample), len(txids))},
         "miner": payload.get("miner"),
         "difficulty": hexint(payload.get("difficulty")),
         "extra": {
@@ -202,23 +248,50 @@ def _evm_block(adapter: ChainAdapter, source: Source, identifier: int | str) -> 
     }
 
 
+def _fee_note(averaged: int, sampled: int, total: int) -> str:
+    """Say exactly what the fee average is an average of."""
+    if total == 0:
+        return "no transactions in this block, so there is no fee to average"
+    if averaged == 0:
+        return "the node answered none of the transaction receipts, so no fee average is shown"
+    if averaged == total:
+        return "average over every transaction receipt in the block"
+    return f"average over {averaged} of the block's {total} transaction receipts, not the whole block"
+
+
 def _bitcoin_block(adapter: ChainAdapter, source: Source, identifier: int | str) -> dict[str, Any]:
-    block_hash = identifier
-    if isinstance(identifier, int):
-        block_hash = source.call("getblockhash", identifier)
-    payload = source.call("getblock", block_hash, 1)
+    try:
+        if isinstance(identifier, int):
+            block_hash = source.call("getblockhash", identifier)
+        elif identifier == "latest":
+            block_hash = source.call("getbestblockhash")
+        elif identifier in {"pending", "safe", "finalized", "earliest"}:
+            raise ValidationError(
+                f"{identifier!r} is an EVM block tag; a Bitcoin block is a height, a hash or latest"
+            )
+        else:
+            block_hash = identifier
+        payload = source.call("getblock", block_hash, 1)
+    except (RpcError, TransportError) as exc:
+        codes = rpc_codes(exc)
+        if codes and codes <= BITCOIN_NOT_FOUND_CODES:
+            raise NotFound(f"block {identifier!r} not found on {adapter.chain}") from None
+        raise
     if not payload:
-        raise ValidationError(f"block {identifier!r} not found on {adapter.chain}")
+        raise NotFound(f"block {identifier!r} not found on {adapter.chain}")
     height = int(payload["height"])
     txids = list(payload.get("tx") or [])
     fee: dict[str, Any] = {"samples": 0, "average": None, "min": None, "max": None, "note": ""}
     try:
-        stats = source.call("getblockstats", height)
+        # By hash, not height: a hash can name a block that lost a reorg, and
+        # the stats for its height would then be another block's.
+        stats = source.call("getblockstats", payload.get("hash") or height)
     except (RpcError, Exception):  # noqa: BLE001 - stats need undo data; a block view does not
         stats = None
     if isinstance(stats, dict):
         fee = {
-            "samples": int(stats.get("txs", len(txids))),
+            # avgfee, minfee and maxfee leave the coinbase out, so it is not a sample.
+            "samples": max(0, int(stats.get("txs", len(txids))) - 1),
             "average": str(int(stats.get("avgfee", 0))),
             "min": str(int(stats.get("minfee", 0))),
             "max": str(int(stats.get("maxfee", 0))),
@@ -248,23 +321,37 @@ def _bitcoin_block(adapter: ChainAdapter, source: Source, identifier: int | str)
 
 
 def _solana_block(adapter: ChainAdapter, source: Source, identifier: int | str) -> dict[str, Any]:
-    slot = identifier
-    if isinstance(slot, str):
-        if not slot.isascii() or not slot.isdigit():
-            raise ValidationError(f"{slot!r} is not a slot number; a Solana block is identified by slot")
-        slot = int(slot)
-    payload = source.call(
-        "getBlock",
-        slot,
-        {
-            "encoding": "jsonParsed",
-            "transactionDetails": "signatures",
-            "rewards": False,
-            "maxSupportedTransactionVersion": 0,
-        },
-    )
-    if payload is None:
-        raise ValidationError(f"slot {slot} not found on {adapter.chain}")
+    options = {
+        "encoding": "jsonParsed",
+        "transactionDetails": "signatures",
+        "rewards": False,
+        "maxSupportedTransactionVersion": 0,
+    }
+    if identifier == "latest":
+        # The newest slot with a block: the tip itself may have been skipped by
+        # its leader, so step back until a slot answers.
+        tip = int(source.call("getSlot") or 0)
+        for slot in range(tip, max(-1, tip - SOLANA_SKIPPED_SLOT_LOOKBACK), -1):
+            payload = source.call("getBlock", slot, options)
+            if payload is not None:
+                break
+        else:
+            raise NotFound(
+                f"no block in the {SOLANA_SKIPPED_SLOT_LOOKBACK} slots up to {tip} on {adapter.chain}"
+            )
+    else:
+        if isinstance(identifier, str):
+            if not identifier.isascii() or not identifier.isdigit():
+                raise ValidationError(
+                    f"{identifier!r} is not a slot number; a Solana block is identified by slot"
+                )
+            identifier = int(identifier)
+        slot = identifier
+        payload = source.call("getBlock", slot, options)
+        if payload is None:
+            raise NotFound(
+                f"slot {slot} has no block on {adapter.chain} (skipped, pruned or not yet produced)"
+            )
     signatures = list(payload.get("signatures") or [])
     return {
         "height": slot,
@@ -287,7 +374,16 @@ def _solana_block(adapter: ChainAdapter, source: Source, identifier: int | str) 
 # -- transactions ---------------------------------------------------------
 def transaction_view(adapter: ChainAdapter, txid: str) -> dict[str, Any]:
     source = Source(adapter)
-    transaction = adapter.get_transaction(txid)
+    try:
+        transaction = adapter.get_transaction(txid)
+    except NotFound:
+        raise
+    except ValidationError as exc:
+        # chainlab says "transaction … not found on <chain>" when the node
+        # answered null; that is a 404, anything else is still bad input.
+        if " not found on " in str(exc):
+            raise NotFound(str(exc)) from None
+        raise
     source.note()
     if adapter.kind == "evm":
         details = _evm_transaction_details(adapter, source, txid, transaction.raw)
@@ -328,7 +424,9 @@ def _evm_transaction_details(
     except (RpcError, Exception):  # noqa: BLE001 - a pending transaction has no receipt yet
         receipt = None
     gas_used = hexint((receipt or {}).get("gasUsed"))
-    effective = hexint((receipt or {}).get("effectiveGasPrice")) or hexint((raw or {}).get("gasPrice"))
+    effective = hexint((receipt or {}).get("effectiveGasPrice"))
+    if effective is None:  # a price of 0 is a price (a devnet, a zero-fee chain)
+        effective = hexint((raw or {}).get("gasPrice"))
     fee_amount = gas_used * effective if gas_used is not None and effective is not None else None
     data = str((raw or {}).get("input") or "0x")
     logs = []
@@ -430,13 +528,17 @@ def _bitcoin_transaction_details(
         "weight": payload.get("weight"),
         "confirmations": payload.get("confirmations"),
         "locktime": payload.get("locktime"),
-        "inputs_note": (
-            "input values come from the node's prevout data; without txindex=1 they are missing"
-            if not every_input_known
-            else ""
-        ),
+        "inputs_note": _inputs_note(inputs, every_input_known),
         "fee_amount": fee_amount,
     }
+
+
+def _inputs_note(inputs: list[dict[str, Any]], every_input_known: bool) -> str:
+    if every_input_known:
+        return ""
+    if inputs and all(item.get("coinbase") for item in inputs):
+        return "a coinbase transaction spends no earlier output: it creates the block reward and fees"
+    return "input values come from the node's prevout data; without txindex=1 they are missing"
 
 
 def _solana_transaction_details(raw: Any) -> dict[str, Any]:
@@ -476,6 +578,26 @@ def _solana_transaction_details(raw: Any) -> dict[str, Any]:
         "fee_amount": int(meta.get("fee", 0)) if meta.get("fee") is not None else None,
         "instructions_note": "instructions come from the node's jsonParsed encoding",
     }
+
+
+def _solana_data_len(account: dict[str, Any]) -> int | None:
+    """The account's data size in bytes, whichever encoding the node chose.
+
+    jsonParsed gives {"program", "parsed", "space"} for a program it knows and
+    falls back to ["<base64>", "base64"] for one it does not; the size of the
+    parsed JSON (its number of keys) says nothing about either.
+    """
+    data = account.get("data")
+    if isinstance(data, dict) and isinstance(data.get("space"), int):
+        return int(data["space"])
+    if isinstance(account.get("space"), int):
+        return int(account["space"])
+    if isinstance(data, list) and len(data) == 2 and data[1] == "base64" and isinstance(data[0], str):
+        try:
+            return len(base64.b64decode(data[0], validate=True))
+        except (ValueError, binascii.Error):
+            return None
+    return None
 
 
 # -- addresses ------------------------------------------------------------
@@ -546,14 +668,25 @@ def _evm_address(
     if scan_logs:
         tip = adapter.get_block_height()
         source.note()
-        start = max(0, tip - max(1, min(range_blocks, 5000)))
+        # The last `range_blocks` blocks, tip included, and to the tip that was
+        # read rather than "latest", so the range shown is the range asked.
+        start = max(0, tip - max(1, min(range_blocks, 5000)) + 1)
         try:
             logs = source.call(
                 "eth_getLogs",
-                {"address": checked, "fromBlock": hex(start), "toBlock": "latest"},
+                {"address": checked, "fromBlock": hex(start), "toBlock": hex(tip)},
             )
-        except RpcError as exc:
-            body["logs"] = {"state": "error", "reason": exc.message}
+        except (RpcError, TransportError) as exc:
+            # A node may refuse a wide eth_getLogs (too many results, a range
+            # cap): that is a fact about the scan, not a reason to lose the page.
+            if not node_answered_with_error(exc):
+                raise
+            body["logs"] = {
+                "state": "error",
+                "reason": exc.message if isinstance(exc, RpcError) else str(exc),
+                "from_block": start,
+                "to_block": tip,
+            }
         else:
             items = []
             for item in (logs or [])[:100]:
@@ -620,19 +753,20 @@ def _solana_address(adapter: ChainAdapter, source: Source, address: str) -> dict
     info = None
     try:
         info = source.call("getAccountInfo", address, {"encoding": "jsonParsed"})
-    except RpcError:
+    except (RpcError, TransportError) as exc:
+        if not node_answered_with_error(exc):
+            raise
         info = None
     value = (info or {}).get("value") if isinstance(info, dict) else None
     history = adapter.get_history(address, limit=25)
     source.note()
+    account = value if isinstance(value, dict) else {}
     details: dict[str, Any] = {
-        "owner": (value or {}).get("owner"),
-            "executable": (value or {}).get("executable"),
-            "lamports": (value or {}).get("lamports"),
-            "data_len": len(((value or {}).get("data") or {}).get("parsed") or [])
-            if isinstance((value or {}).get("data"), dict)
-            else None,
-        "rent_epoch": (value or {}).get("rentEpoch"),
+        "owner": account.get("owner"),
+        "executable": account.get("executable"),
+        "lamports": account.get("lamports"),
+        "data_len": _solana_data_len(account) if account else None,
+        "rent_epoch": account.get("rentEpoch"),
     }
     return {
         "balance": amount(adapter.spec, balance.amount),

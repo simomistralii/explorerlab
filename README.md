@@ -1,9 +1,25 @@
-# explorerlab
+<div align="center">
 
-A trustless multi-chain block explorer. Blocks, transactions and addresses on
-Bitcoin, Ethereum, BNB Smart Chain, Polygon and Solana, read only from the nodes
-**you** configure: no explorer API, no hosted indexer, no telemetry, no keys, no
-transaction ever sent.
+<img src="assets/banner.svg" alt="explorerlab: a trustless multi-chain block explorer that reads only from your own nodes" width="100%">
+
+[![CI](https://github.com/simomistralii/explorerlab/actions/workflows/ci.yml/badge.svg)](https://github.com/simomistralii/explorerlab/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/simomistralii/explorerlab/actions/workflows/codeql.yml/badge.svg)](https://github.com/simomistralii/explorerlab/actions/workflows/codeql.yml)
+![Python 3.10 to 3.13](https://img.shields.io/badge/python-3.10%20%E2%86%92%203.13-22d3ee?style=flat-square)
+![React + TypeScript](https://img.shields.io/badge/front%20end-React%20%2B%20TypeScript-a78bfa?style=flat-square)
+![read-only](https://img.shields.io/badge/keys%20held-0-34d399?style=flat-square)
+![MIT](https://img.shields.io/badge/licence-MIT-f472b6?style=flat-square)
+
+**Blocks, transactions and addresses on Bitcoin, Ethereum, BNB Smart Chain, Polygon and Solana,**
+**read only from the nodes _you_ configure.**
+No explorer API · no hosted indexer · no telemetry · no keys · no transaction ever sent.
+
+</div>
+
+<!-- figures:stats -->
+| chains | hosts refused by name | keys held | Python tests | front-end tests |
+| :---: | :---: | :---: | :---: | :---: |
+| **5** | **44** (17 explorers, 27 hosted RPC) | **0** | **108** (50 end to end) | **9** |
+<!-- /figures:stats -->
 
 ```console
 $ explorerlab check
@@ -15,12 +31,15 @@ polygon    ok                5  127.0.0.1:8547               yes
 solana     ok             1044  127.0.0.1:8899               no
 ```
 
-## What it refuses
+`check` exits 0 when every network answered and 1 when one did not, so a
+script or a cron job can tell.
+
+## ⟡ What it refuses
 
 | | |
 | --- | --- |
-| **Explorer APIs** | etherscan, bscscan, polygonscan, solscan, blockchair, mempool.space, blockstream.info, blockscout: refused by name, before a socket opens |
-| **Hosted RPC** | infura, alchemy, quicknode, moralis, chainstack, ankr, publicnode, llamarpc, helius and 34 more |
+| **Explorer APIs** | etherscan, bscscan, polygonscan, solscan, blockchair, mempool.space, blockstream.info, blockscout and the rest of chainlab's list: refused by name, before a socket opens |
+| **Hosted RPC** | infura, alchemy, quicknode, moralis, chainstack, ankr, publicnode, llamarpc, helius and the rest of chainlab's list (the counts are in the table above, read from the code) |
 | **Any other machine** | an endpoint that is not `127.0.0.1`, `localhost` or `::1` is refused unless that chain's config sets `allow_nonlocal` |
 | **Writes** | the explorer holds no key and has no code path that signs or broadcasts; the only write it can make is to its own config file |
 
@@ -30,17 +49,24 @@ one hardened HTTP server. This repository adds the views, the search, the
 routing, the connection state, the fallback display and the quorum comparison,
 and does not fork the adapters.
 
-## Quick start
+<img src="assets/architecture.svg" alt="browser to explorerlab to chainlab to your nodes; explorer APIs, hosted RPC and writes refused before a socket opens" width="100%">
+
+## ⟡ Quick start
+
+explorerlab is not on PyPI: install it from this repository. It needs
+[chainlab](https://pypi.org/project/chainlab/) 0.3.0 or later, which pip fetches.
 
 ```bash
 git clone https://github.com/simomistralii/explorerlab
 cd explorerlab
-pip install -e .                 # needs chainlab>=0.3.0
+pip install -e .                 # also installs chainlab>=0.3.0
 cd web && npm ci && npm run build && cd ..
 cp explorerlab.example.json explorerlab.json   # then edit the endpoints
-explorerlab check                # asks each node for its height
-explorerlab serve                # http://127.0.0.1:8090
+explorerlab check --config explorerlab.json    # asks each node for its height
+explorerlab serve --config explorerlab.json    # http://127.0.0.1:8090
 ```
+
+`python -m explorerlab` works as well as the `explorerlab` command.
 
 Two nodes is all you need to see the interesting part:
 
@@ -49,7 +75,34 @@ anvil --port 8545 & anvil --port 8548 &
 # explorerlab.json: "ethereum": {"endpoints": ["http://127.0.0.1:8545", "http://127.0.0.1:8548"]}
 ```
 
-## What each page shows
+No node at hand? `tools/mockevm.py` and `tools/mocknode.py` serve a small
+synthetic EVM devnet and Solana localnet on `127.0.0.1` (they say so in
+`web3_clientVersion` and `getVersion`); two `mockevm` instances with different
+`--seed` and `--fork-at` agree up to a height and split after it, which is what
+quorum mode is for.
+
+<details>
+<summary><b>A wheel that carries its own front end</b></summary>
+
+```bash
+cd web && npm ci && npm run build && cd ..
+python tools/bundle_web.py       # copies web/dist into the package
+python -m build                  # dist/explorerlab-*.whl, front end inside
+```
+
+An installed wheel serves the page from inside the package; a checkout serves
+`web/dist`; `--web-root` or `$EXPLORERLAB_WEB` overrides both. CI builds the
+wheel this way, installs it into a clean environment and runs the end-to-end
+tests against it.
+
+</details>
+
+## ⟡ What each chain can show
+
+<img src="assets/chains.svg" alt="capability grid: blocks, transactions, balance, address history, events, quorum and names for each chain" width="100%">
+
+<details>
+<summary><b>Every page, in detail</b></summary>
 
 **Network.** Which endpoint answered, in what order the others were tried, how
 long each took and why a fallback happened. What the adapter can and cannot do
@@ -82,22 +135,13 @@ ENS resolves through `eth_call` against the registry
 `0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e` with a namehash computed here, and
 says so plainly when the node has no registry (a devnet has none).
 
-**Quorum.** Ask every endpoint for a chain the same read-only question, in
-parallel, and compare the answers:
+**Quorum.** The same read-only question to every endpoint of an EVM chain, side by
+side: see *The quorum API, by hand* below.
 
-```console
-$ curl 'http://127.0.0.1:8090/api/network/bnb/quorum?call=block&value=3'
-{ "agree": false, "answered": 2,
-  "groups": {"4b2f6f738fc76202": ["127.0.0.1:8546"], "7ba59eb7de5b2efc": ["127.0.0.1:8545"]},
-  "summaries": [{"endpoint": "127.0.0.1:8546", "summary": {"number": 3, "hash": "0x3b2f…", …}}, …] }
-```
+</details>
 
-`agree` is `true` when every endpoint that answered returned the same value,
-`false` when they split, and `null` when fewer than two answered, because one
-answer is not a comparison. Quorum is read-only by construction: the allowlist
-in chainlab refuses `eth_sendRawTransaction` and friends before a socket opens.
-
-## Configuration
+<details>
+<summary><b>Configuration</b></summary>
 
 `explorerlab.json`, the same shape chainlab uses:
 
@@ -122,7 +166,9 @@ Endpoints are tried top to bottom. `POST /api/config?chain=ethereum&endpoint=…
 (the RPC page in the UI) rewrites the list, running the same policy first, so a
 hosted provider cannot be saved from the page either.
 
-## How it is built
+</details>
+
+## ⟡ How it is built
 
 ```
 browser ── same origin only ──▶ explorerlab (Python)  ──▶ chainlab ──▶ your nodes
@@ -131,7 +177,8 @@ browser ── same origin only ──▶ explorerlab (Python)  ──▶ chainl
 ```
 
 * `src/explorerlab/app.py`: routing as a pure function, so every route is tested
-  without a socket.
+  without a socket. Something that is not on the chain is a 404, a node that
+  cannot be reached is a 503, and the two are never confused.
 * `src/explorerlab/views.py`: one view per chain kind, pure over the adapter's
   answers, collecting the provenance of every call it makes.
 * `src/explorerlab/search.py`: shape first, then the node; ENS by `eth_call`.
@@ -142,21 +189,54 @@ browser ── same origin only ──▶ explorerlab (Python)  ──▶ chainl
   to this process and nothing else; there is no CDN, no font host and no
   analytics, and `tests/test_no_third_party.py` fails if that changes.
 
-## Tests
+## ⟡ Tests
+
+<img src="assets/tests.svg" alt="test counts per file" width="100%">
 
 ```console
-$ python -m pytest        # 46 tests, no network
-$ cd web && npm test      # 9 tests (vitest + jsdom)
+$ python -m pytest        # unit and end-to-end tests, no network
+$ cd web && npm test      # vitest + jsdom
+$ python tools/figures.py --check   # the figures and the numbers above match the code
 ```
 
-The Python tests replay recorded node answers through the real chainlab
-adapters, and the route tests start a real JSON-RPC node on `127.0.0.1` for
-fallback and quorum. The whole stack was also run against a real `bitcoind`
-regtest, four `anvil` devnets (one of them deliberately unreachable, two of them
-deliberately disagreeing) and a recorded Solana localnet: every view on this
-page came from those.
+The unit tests replay recorded node answers through the real chainlab
+adapters. The end-to-end tests (`tests/test_e2e.py`) run the `explorerlab`
+command from a directory outside the checkout, against nodes listening on
+`127.0.0.1`: `check` and its exit codes, bad input, then a real `serve` process
+read over HTTP: every chain's latest block, 404 for what is not on the chain, an
+exact fee average past 2<sup>53</sup> wei, a log scan that a node refuses, a
+fallback, a quorum that agrees and one that splits, the DNS-rebinding and
+cross-site guards, and the config editor refusing a hosted provider. CI runs
+them on Python 3.10 to 3.13 and again against the built wheel.
 
-## Limits, plainly
+The whole stack was also run against a real `bitcoind` regtest, four `anvil`
+devnets (one of them deliberately unreachable, two of them deliberately
+disagreeing) and a recorded Solana localnet.
+
+<details>
+<summary><b>The quorum API, by hand</b></summary>
+
+Ask every endpoint for a chain the same read-only question, in parallel, and
+compare the answers:
+
+```console
+$ curl 'http://127.0.0.1:8090/api/network/bnb/quorum?call=block&value=3'
+{ "agree": false, "answered": 2,
+  "groups": {"4b2f6f738fc76202": ["127.0.0.1:8546"], "7ba59eb7de5b2efc": ["127.0.0.1:8545"]},
+  "summaries": [{"endpoint": "127.0.0.1:8546", "summary": {"number": 3, "hash": "0x3b2f…", …}}, …] }
+```
+
+`agree` is `true` when every endpoint that answered returned the same value,
+`false` when they split, and `null` when fewer than two answered, because one
+answer is not a comparison. `call` is one of `blockNumber`, `block`, `balance`,
+`code` and `tx`; a malformed value (an address that is not one, a hash that is
+not 64 hex digits) is refused with a 400 before any node is asked. Quorum is
+read-only by construction: the allowlist in chainlab refuses
+`eth_sendRawTransaction` and friends before a socket opens.
+
+</details>
+
+## ⟡ Limits, plainly
 
 * **A browser is not a hardware wallet**, and this is not a wallet at all: no
   keys, nothing to protect but the config file.

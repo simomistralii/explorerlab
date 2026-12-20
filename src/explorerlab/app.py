@@ -5,7 +5,7 @@ every route without opening a socket: the HTTP layer is chainlab's own hardened
 handler, which serves the built front end and turns this function's answer into
 JSON.
 
-Everything here is read-only except one route, ``POST /api/config/endpoints``,
+Everything here is read-only except one route, ``POST /api/config?chain=…&endpoint=…``,
 which edits the explorer's own config file so the endpoint list can be changed
 from the page. It refuses any endpoint the chainlab policy refuses, and it
 never touches a chain.
@@ -27,6 +27,7 @@ from chainlab.adapters import BitcoinAdapter, EvmAdapter, SolanaAdapter
 from chainlab.adapters.base import ChainAdapter
 from chainlab.chains import BITCOIN, EVM, SOLANA
 from chainlab.config import Config, default_config_path, load_config
+from chainlab.crypto import secp256k1
 from chainlab.endpoints import FallbackClient, build_clients, quorum_call
 from chainlab.errors import (
     CapabilityError,
@@ -42,7 +43,7 @@ from chainlab.units import format_units
 
 from explorerlab import __version__
 from explorerlab.search import resolve
-from explorerlab.views import address_view, block_view, hexint, transaction_view
+from explorerlab.views import NotFound, address_view, block_view, hexint, transaction_view
 
 #: The five networks this explorer is built for. A config may override the
 #: list with "networks": [...]; anything of a kind we cannot read is not shown.
@@ -117,6 +118,10 @@ class ExplorerApp:
     def networks(self) -> list[str]:
         return [key for key in self._networks if key in self.config.specs]
 
+    def unknown_networks(self) -> list[str]:
+        """Networks the config lists that it gives no chain spec for, so none are shown."""
+        return [key for key in self._networks if key not in self.config.specs]
+
     def adapter(self, chain: str, *, timeout: float = 20.0) -> ChainAdapter:
         spec = self._spec(chain)
         if chain in self._injected:
@@ -157,6 +162,8 @@ class ExplorerApp:
             if method == "GET" and not parts:
                 return 200, ("file", "index.html")
             if parts[:1] == ["static"]:
+                if method != "GET":
+                    raise ApiError(405, "static files are read with GET", "method_not_allowed")
                 if len(parts) < 2:
                     raise ApiError(404, "no static file named", "not_found")
                 # The build puts its assets under web/dist/static/, so the
@@ -169,6 +176,8 @@ class ExplorerApp:
             return exc.status, {"error": {"type": exc.kind, "message": exc.message}}
         except PolicyError as exc:
             return 403, {"error": {"type": "policy", "message": str(exc)}}
+        except NotFound as exc:
+            return 404, {"error": {"type": "not_found", "message": str(exc)}}
         except (ValidationError, ConfigError) as exc:
             return 400, {"error": {"type": "invalid", "message": str(exc)}}
         except CapabilityError as exc:
@@ -184,16 +193,19 @@ class ExplorerApp:
         if not parts:
             raise ApiError(404, "no API route", "not_found")
         head = parts[0]
-        if method == "GET" and head == "version":
+        single = len(parts) == 1
+        if method == "GET" and head == "version" and single:
             return 200, self.version()
-        if method == "GET" and head == "networks":
+        if method == "GET" and head == "networks" and single:
             return 200, self.networks_payload()
-        if method == "GET" and head == "config":
+        if method == "GET" and head == "config" and single:
             return 200, self.config_payload()
-        if method == "POST" and head == "config":
+        if method == "POST" and head == "config" and single:
             return 200, self.update_endpoints(query)
-        if method == "GET" and head == "search":
+        if method == "GET" and head == "search" and single:
             return 200, self.search(query)
+        if method == "POST" and head in {"version", "networks", "search"}:
+            raise ApiError(405, "the explorer is read-only: only GET is allowed here", "read_only")
         if head == "network" and len(parts) >= 2:
             return self._network_route(method, parts[1:], query)
         raise ApiError(404, f"no route for /api/{'/'.join(parts)}", "not_found")
@@ -326,7 +338,9 @@ class ExplorerApp:
                 "latency_ms": int((time.monotonic() - started) * 1000),
                 "endpoint": provenance.get("endpoint"),
                 "endpoints": [_display_url(url) for url in provenance.get("endpoints", [])],
-                "fallback": any(not item["ok"] for item in provenance.get("attempts", [])),
+                # A fallback is an answer from an endpoint further down the
+                # list. When nothing answered, nothing fell back.
+                "fallback": False,
                 "attempts": _display_attempts(provenance.get("attempts", [])),
             }
         provenance = adapter.provenance()
@@ -524,24 +538,29 @@ def _quorum_call(call: str, value: str) -> tuple[str, list[Any]]:
             raise ApiError(400, "call=block needs a value: a height or a block hash", "invalid")
         if value.isascii() and value.isdigit():
             return "eth_getBlockByNumber", [hex(int(value)), False]
-        if value.lower().startswith("0x"):
+        if _is_hash(value):
             return "eth_getBlockByHash", [value, False]
-        raise ApiError(400, f"{value!r} is not a height or a block hash", "invalid")
-    if call == "balance":
+        raise ApiError(400, f"{value!r} is not a height or a 0x block hash of 64 hex digits", "invalid")
+    if call in {"balance", "code"}:
         if not value:
-            raise ApiError(400, "call=balance needs a value: an address", "invalid")
-        return "eth_getBalance", [value, "latest"]
-    if call == "code":
-        if not value:
-            raise ApiError(400, "call=code needs a value: an address", "invalid")
-        return "eth_getCode", [value, "latest"]
+            raise ApiError(400, f"call={call} needs a value: an address", "invalid")
+        # Checked here, once, so every node is asked the same well-formed question.
+        address = secp256k1.validate_address(value)
+        return ("eth_getBalance" if call == "balance" else "eth_getCode"), [address, "latest"]
     if call == "tx":
         if not value:
             raise ApiError(400, "call=tx needs a value: a transaction hash", "invalid")
+        if not _is_hash(value):
+            raise ApiError(400, f"{value!r} is not a 0x transaction hash of 64 hex digits", "invalid")
         return "eth_getTransactionByHash", [value]
     raise ApiError(
         400, f"unknown quorum call {call!r}; use blockNumber, block, balance, code or tx", "invalid"
     )
+
+
+def _is_hash(value: str) -> bool:
+    body = value[2:] if value[:2].lower() == "0x" else ""
+    return len(body) == 64 and all(char in "0123456789abcdefABCDEF" for char in body)
 
 
 def _summarise(call: str, value: Any, spec: Any) -> Any:

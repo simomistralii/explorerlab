@@ -92,7 +92,7 @@ def test_a_bitcoin_block_uses_getblockstats_for_the_fee_average() -> None:
             },
             {
                 "method": "getblockstats",
-                "params": [102],
+                "params": ["0xblock102"],
                 "result": {"txs": 2, "avgfee": 2820, "minfee": 2820, "maxfee": 2820},
             },
         ],
@@ -101,6 +101,8 @@ def test_a_bitcoin_block_uses_getblockstats_for_the_fee_average() -> None:
     assert view["block"]["height"] == 102
     assert view["block"]["tx_count"] == 2
     assert view["block"]["fee"]["average"] == "2820"
+    # getblockstats leaves the coinbase out of its fee figures, so one sample, not two.
+    assert view["block"]["fee"]["samples"] == 1
     assert view["block"]["extra"]["weight"] == 1072
 
 
@@ -211,7 +213,7 @@ def test_an_evm_address_says_it_cannot_list_history_and_scans_logs_on_request() 
         {"method": "eth_getTransactionCount", "params": [address, "latest"], "result": "0x1"},
         {
             "method": "eth_getLogs",
-            "params": [{"address": address, "fromBlock": "0x0", "toBlock": "latest"}],
+            "params": [{"address": address, "fromBlock": "0x0", "toBlock": "0x5"}],
             "result": [
                 {
                     "blockNumber": "0x5",
@@ -379,3 +381,108 @@ def test_a_fallback_shows_up_in_the_provenance_of_the_view() -> None:
     assert view["source"]["endpoint"] == "127.0.0.1:8545"
     assert view["source"]["attempts"][0]["ok"] is False
     assert "connection refused" in view["source"]["attempts"][0]["error"]
+
+
+# -- fixes found in review (each test fails on the code before it) -------------
+from explorerlab.views import _fee_summary, _solana_data_len  # noqa: E402
+
+
+def test_the_fee_average_is_exact_past_two_to_the_53() -> None:
+    # A float mean of these is 2 wei off: fees in wei pass 2**53 at about 0.009 ETH.
+    fees = [3, 2**60 + 1]
+    summary = _fee_summary(fees)
+    assert summary["average"] == str((3 + 2**60 + 1) // 2)
+
+
+def test_an_empty_evm_block_has_zero_utilisation_and_says_why_there_is_no_fee() -> None:
+    empty = {**EVM_BLOCK, "transactions": [], "gasUsed": "0x0"}
+    adapter = adapter_for("ethereum", [{"method": "eth_getBlockByNumber", "params": ["0x3", False], "result": empty}])
+    block = block_view(adapter, 3)["block"]
+    assert block["gas"]["utilization"] == 0.0
+    assert block["fee"]["note"] == "no transactions in this block, so there is no fee to average"
+
+
+def test_the_fee_note_says_how_many_receipts_were_averaged_when_some_are_missing() -> None:
+    txids = [EVM_RECEIPT["transactionHash"], "0x" + "aa" * 32]
+    adapter = adapter_for(
+        "ethereum",
+        [
+            {"method": "eth_getBlockByNumber", "params": ["0x3", False], "result": {**EVM_BLOCK, "transactions": txids}},
+            {"method": "eth_getTransactionReceipt", "params": [txids[0]], "result": EVM_RECEIPT},
+            {"method": "eth_getTransactionReceipt", "params": [txids[1]], "result": None},
+        ],
+    )
+    fee = block_view(adapter, 3)["block"]["fee"]
+    assert fee["samples"] == 1
+    assert fee["note"] == "average over 1 of the block's 2 transaction receipts, not the whole block"
+
+
+def test_a_zero_effective_gas_price_is_a_price_not_a_gap() -> None:
+    txid = EVM_RECEIPT["transactionHash"]
+    raw = {"hash": txid, "from": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266", "to": None, "value": "0x0",
+           "gas": "0x5208", "gasPrice": "0x3b9aca00", "nonce": "0x0", "input": "0x", "blockNumber": "0x3"}
+    receipt = {**EVM_RECEIPT, "effectiveGasPrice": "0x0", "logs": []}
+    adapter = adapter_for(
+        "ethereum",
+        [
+            {"method": "eth_getTransactionByHash", "params": [txid], "result": raw},
+            {"method": "eth_getTransactionReceipt", "params": [txid], "result": receipt},
+        ],
+    )
+    details = transaction_view(adapter, txid)["transaction"]["details"]
+    assert details["gas_price"] == 0
+
+
+def test_getblockstats_is_asked_for_the_block_shown_not_whatever_is_at_its_height() -> None:
+    stale = "00" * 31 + "57"
+    adapter = adapter_for(
+        "bitcoin",
+        [
+            {"method": "getblock", "params": [stale, 1], "result": {"height": 102, "hash": stale, "tx": ["c0" * 32]}},
+            {"method": "getblockstats", "params": [stale], "result": {"txs": 1, "avgfee": 0, "minfee": 0, "maxfee": 0}},
+            {"method": "getblockstats", "params": [102], "result": {"txs": 9, "avgfee": 999, "minfee": 1, "maxfee": 5000}},
+        ],
+    )
+    fee = block_view(adapter, stale)["block"]["fee"]
+    assert fee["average"] == "0" and fee["samples"] == 0
+
+
+def test_a_coinbase_transaction_is_not_blamed_on_txindex() -> None:
+    txid = "c0" * 32
+    payload = {"txid": txid, "vin": [{"coinbase": "0101", "sequence": 4294967295}],
+               "vout": [{"n": 0, "value": 50.0, "scriptPubKey": {"address": "bcrt1qminer", "type": "witness_v0_keyhash"}}],
+               "confirmations": 1}
+    adapter = adapter_for(
+        "bitcoin",
+        [
+            {"method": "getrawtransaction", "params": [txid, True], "result": payload},
+            {"method": "getrawtransaction", "params": [txid, 2], "result": payload},
+        ],
+    )
+    details = transaction_view(adapter, txid)["transaction"]["details"]
+    assert "coinbase" in details["inputs_note"] and "txindex" not in details["inputs_note"]
+
+
+def test_a_solana_account_size_is_its_data_size_not_the_number_of_parsed_keys() -> None:
+    token_account = {"data": {"program": "spl-token", "space": 165,
+                              "parsed": {"type": "account", "info": {"mint": "x"}}}}
+    assert _solana_data_len(token_account) == 165
+    raw_account = {"data": ["AAECAwQ=", "base64"]}
+    assert _solana_data_len(raw_account) == 5
+    assert _solana_data_len({"data": ["not base64!", "base64"]}) is None
+
+
+def test_a_node_that_refuses_getaccountinfo_does_not_sink_the_solana_page() -> None:
+    address = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"
+    adapter = adapter_for(
+        "solana",
+        [
+            {"method": "getBalance", "params": [address], "result": {"context": {"slot": 44}, "value": 1}},
+            {"method": "getAccountInfo", "params": [address, {"encoding": "jsonParsed"}],
+             "error": {"code": -32010, "message": "excluded from account secondary indexes"}},
+            {"method": "getSignaturesForAddress", "params": [address, {"limit": 25}], "result": []},
+        ],
+    )
+    account = address_view(adapter, address)["account"]
+    assert account["account"]["data_len"] is None
+    assert account["balance"]["amount"] == "1"

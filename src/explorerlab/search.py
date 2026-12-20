@@ -18,9 +18,9 @@ from typing import Any
 from chainlab.adapters.base import ChainAdapter
 from chainlab.crypto import base58, bech32
 from chainlab.crypto.keccak import keccak_256
-from chainlab.errors import ChainlabError, RpcError, ValidationError
+from chainlab.errors import RpcError, TransportError, ValidationError
 
-from explorerlab.views import Source
+from explorerlab.views import Source, node_answered_with_error
 
 ENS_REGISTRY = "0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e"
 # keccak256("resolver(bytes32)")[:4] and keccak256("addr(bytes32)")[:4]
@@ -91,11 +91,20 @@ def _is_hex(text: str) -> bool:
 
 
 def _try(call: Any, *args: Any) -> bool:
-    """True when the call returns something, False when the node says no."""
+    """True when the call returns something, False when the node says no.
+
+    Only an answer counts as "no": a null, or a JSON-RPC error from every
+    endpoint. A node that cannot be reached is not a node saying no, so that
+    is raised, rather than reported as "neither a block nor a transaction".
+    """
     try:
         value = call(*args)
-    except (RpcError, ValidationError, ChainlabError):
+    except ValidationError:
         return False
+    except (RpcError, TransportError) as exc:
+        if node_answered_with_error(exc):
+            return False
+        raise
     return value is not None
 
 

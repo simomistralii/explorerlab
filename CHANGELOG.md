@@ -1,5 +1,51 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- "Open the latest block" on the Network page failed on Bitcoin (a 503) and
+  Solana (a 400). `block/latest` now works on every chain: `getbestblockhash` on
+  Bitcoin, the newest slot with a block on Solana.
+- A view could not tell a node saying "no" from a node that is down. chainlab's
+  fallback client wraps every JSON-RPC error in `AllEndpointsFailed`, so the
+  `except RpcError` branches never ran: a node refusing a wide `eth_getLogs`
+  scan, or `getAccountInfo`, took the whole address page down, and a search on
+  an unreachable node answered "neither a block nor a transaction". The views
+  now read the codes each endpoint answered with.
+- Something that is not on the chain (a height past the tip, an unknown block
+  hash, slot or transaction) is a 404, not a 400 or a 503.
+- The EVM average fee went through a float and drifted once a fee passed 2**53
+  wei; it is now exact. An empty block reports 0% gas used instead of nothing,
+  and the fee note says how many receipts it really averaged.
+- An `effectiveGasPrice` of 0 was replaced by the transaction's `gasPrice`.
+- Bitcoin `getblockstats` was asked by height, so a block opened by the hash of
+  a stale block showed another block's fees; it is asked by hash, and its sample
+  count leaves the coinbase out, as its figures do.
+- A coinbase transaction no longer blames missing input values on `txindex`.
+- Solana `data_len` was the number of keys in the parsed JSON; it is the
+  account's data size in bytes.
+- The address log scan covered one block more than it said, and to `latest`
+  rather than the tip it reported.
+- A chain whose every endpoint failed was shown as a fallback.
+- `explorerlab check --config missing.json` silently used the built-in
+  endpoints; it is now an error. `check` exits 1 when a network is down, names
+  networks the config lists without a chain spec, and `--port` is checked.
+  A port already in use is an error line, not a traceback.
+- Quorum refuses a malformed address or hash with a 400 before asking any node.
+- `POST` to a static file or to a read-only API route is a 405, and
+  `/api/config/<anything>` is a 404.
+
+### Added
+
+- `python -m explorerlab`.
+- End-to-end tests that run the command from outside the checkout against nodes
+  on 127.0.0.1, and again in CI against the built wheel.
+- `tools/mockevm.py`, a synthetic EVM devnet that can fork, for development and
+  the tests; `tools/bundle_web.py`, which puts the front end inside the wheel.
+- CodeQL, Dependabot, issue and pull request templates.
+- README figures drawn from the code by `tools/figures.py`, checked by a test.
+
 ## 0.1.0
 
 First release: a read-only explorer for Bitcoin, Ethereum, BNB Smart Chain,

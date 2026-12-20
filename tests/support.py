@@ -31,9 +31,15 @@ class RecordedClient:
     def __init__(self, calls: list[dict[str, Any]], label: str = "127.0.0.1:8545") -> None:
         self.endpoint = StubEndpoint(label)
         self.recorded: dict[str, Any] = {}
+        self.errors: dict[str, dict[str, Any]] = {}
         self.unmatched: list[tuple[str, list[Any]]] = []
         for entry in calls:
-            self.recorded[self._key(entry["method"], entry.get("params", []))] = entry["result"]
+            key = self._key(entry["method"], entry.get("params", []))
+            if "error" in entry:
+                # A recorded refusal: the node answered, with a JSON-RPC error.
+                self.errors[key] = entry["error"]
+            else:
+                self.recorded[key] = entry["result"]
 
     @staticmethod
     def _key(method: str, params: Any) -> str:
@@ -41,6 +47,9 @@ class RecordedClient:
 
     def call(self, method: str, *params: Any) -> Any:
         key = self._key(method, list(params))
+        if key in self.errors:
+            error = self.errors[key]
+            raise RpcError(method, error.get("code"), str(error.get("message", "error")))
         if key not in self.recorded:
             self.unmatched.append((method, list(params)))
             raise RpcError(method, -32601, f"no recorded answer for {method} {params}")
@@ -74,7 +83,9 @@ class FakeNode:
     """
 
     def __init__(self, calls: list[dict[str, Any]], *, answer: Any = None) -> None:
-        self.recorded = RecordedClient(calls).recorded
+        replay = RecordedClient(calls)
+        self.recorded = replay.recorded
+        self.errors = replay.errors
         self.answer = answer
         self.requests: list[dict[str, Any]] = []
         node = self
@@ -104,6 +115,8 @@ class FakeNode:
 
     def _answer(self, request: dict[str, Any]) -> dict[str, Any]:
         key = RecordedClient._key(request.get("method", ""), request.get("params") or [])
+        if key in self.errors:
+            return {"jsonrpc": "2.0", "id": request.get("id"), "error": self.errors[key]}
         if key in self.recorded:
             return {"jsonrpc": "2.0", "id": request.get("id"), "result": self.recorded[key]}
         return {

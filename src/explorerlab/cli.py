@@ -15,8 +15,15 @@ from explorerlab.app import ExplorerApp
 
 
 def _app(args: argparse.Namespace) -> ExplorerApp:
-    path = Path(args.config).expanduser() if args.config else default_config_path()
-    return ExplorerApp(config_path=path)
+    if args.config:
+        # A file named on the command line must exist: falling back to the
+        # built-in endpoints would explore some other set of nodes than the
+        # one asked for, and say nothing.
+        path = Path(args.config).expanduser()
+        if not path.is_file():
+            raise FileNotFoundError(f"no config file at {path}")
+        return ExplorerApp(config_path=path)
+    return ExplorerApp(config_path=default_config_path())
 
 
 def _serve(args: argparse.Namespace) -> int:
@@ -28,11 +35,19 @@ def _serve(args: argparse.Namespace) -> int:
 
 
 def _check(args: argparse.Namespace) -> int:
+    """Exit 0 when every network answered, 1 when one did not, so a script can tell."""
     app = _app(args)
-    payload = app.networks_payload()
+    try:
+        payload = app.networks_payload()
+    finally:
+        app.close()
+    unknown = app.unknown_networks()
+    healthy = bool(payload["networks"]) and all(
+        entry["status"].get("state") == "ok" for entry in payload["networks"]
+    )
     if args.json:
-        print(json.dumps(payload, indent=2))
-        return 0
+        print(json.dumps({**payload, "unknown_networks": unknown}, indent=2))
+        return 0 if healthy else 1
     print(f"{'network':<10} {'state':<6} {'height':>12}  {'endpoint':<28} fallback")
     for entry in payload["networks"]:
         status = entry["status"]
@@ -44,7 +59,18 @@ def _check(args: argparse.Namespace) -> int:
         print(f"{entry['chain']:<10} {state:<6} {shown:>12}  {endpoint:<28} {fallback}")
         if state != "ok" and status.get("error"):
             print(f"{'':<10} {status['error']}")
-    return 0
+    for name in unknown:
+        print(f"{name:<10} skipped: listed in networks, but the config has no chain spec for it")
+    if not payload["networks"]:
+        print("no networks to check: the config lists none that it defines", file=sys.stderr)
+        return 1
+    return 0 if healthy else 1
+
+
+def _port(text: str) -> int:
+    if not (text.isascii() and text.isdigit()) or not 0 <= int(text) <= 65535:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a port number (0 to 65535)")
+    return int(text)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -57,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
 
     serve_parser = sub.add_parser("serve", help="serve the explorer and its API")
     serve_parser.add_argument("--host", default="127.0.0.1")
-    serve_parser.add_argument("--port", type=int, default=8090)
+    serve_parser.add_argument("--port", type=_port, default=8090)
     serve_parser.add_argument("--config", default=None)
     serve_parser.add_argument("--web-root", default=None)
     serve_parser.set_defaults(func=_serve)
@@ -76,7 +102,8 @@ def main(argv: list[str] | None = None) -> int:
     except ChainlabError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    except FileNotFoundError as exc:
+    except OSError as exc:
+        # A missing config or front end, a port already in use, an unreadable file.
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="402" viewBox="0 0 1200 402" role="img" aria-label="test counts">
+<title>test counts</title>
+<style>.bar{transform-origin:left;animation:grow 1.2s cubic-bezier(.2,.8,.2,1) both}@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}} @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style>
+<defs>
+<linearGradient id="t-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#050816"/><stop offset="0.55" stop-color="#0a1030"/><stop offset="1" stop-color="#140a2e"/></linearGradient>
+<pattern id="t-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#1d2a55" stroke-width="0.6"/></pattern>
+<linearGradient id="t-edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset="0.5" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient>
+<filter id="t-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1200" height="402" rx="18" fill="url(#t-bg)"/>
+<rect width="1200" height="402" rx="18" fill="url(#t-grid)" opacity="0.55"/>
+<rect x="1" y="1" width="1198" height="400" rx="17" fill="none" stroke="url(#t-edge)" stroke-opacity="0.55"/>
+<text x="40" y="46" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="400" fill="#22d3ee" text-anchor="start">// 117 tests: 108 Python, 9 front end</text>
+<text x="40" y="72" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#8b9bb4" text-anchor="start">collected by pytest and vitest when this figure was drawn</text>
+<text x="314" y="115" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="end">test_e2e.py</text>
+<rect class="bar" style="animation-delay:0.00s" x="330" y="100" width="750.0" height="22" rx="6" fill="#22d3ee" fill-opacity="0.85"/>
+<text x="1090" y="116" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#22d3ee" text-anchor="start">50</text>
+<text x="314" y="153" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="end">test_app.py</text>
+<rect class="bar" style="animation-delay:0.08s" x="330" y="138" width="300.0" height="22" rx="6" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="640" y="154" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#a78bfa" text-anchor="start">20</text>
+<text x="314" y="191" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="end">test_views.py</text>
+<rect class="bar" style="animation-delay:0.16s" x="330" y="176" width="255.0" height="22" rx="6" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="595" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#a78bfa" text-anchor="start">17</text>
+<text x="314" y="229" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="end">test_search.py</text>
+<rect class="bar" style="animation-delay:0.24s" x="330" y="214" width="180.0" height="22" rx="6" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="520" y="230" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#a78bfa" text-anchor="start">12</text>
+<text x="314" y="267" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="end">test_no_third_party.py</text>
+<rect class="bar" style="animation-delay:0.32s" x="330" y="252" width="75.0" height="22" rx="6" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="415" y="268" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#a78bfa" text-anchor="start">5</text>
+<text x="314" y="305" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="end">test_figures.py</text>
+<rect class="bar" style="animation-delay:0.40s" x="330" y="290" width="60.0" height="22" rx="6" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="400" y="306" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#a78bfa" text-anchor="start">4</text>
+<text x="314" y="343" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="end">web/src/*.test.tsx (vitest)</text>
+<rect class="bar" style="animation-delay:0.48s" x="330" y="328" width="135.0" height="22" rx="6" fill="#f472b6" fill-opacity="0.85"/>
+<text x="475" y="344" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#f472b6" text-anchor="start">9</text>
+</svg>

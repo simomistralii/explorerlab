@@ -15,14 +15,16 @@ Thanks for looking. Two rules matter more than style here.
 pip install -e ".[dev]"
 cd web && npm ci && npm run build && npm test && cd ..
 python -m pytest
-ruff check src tests && mypy
+ruff check src tests tools && mypy
+python tools/figures.py --check   # or without --check, to redraw
 ```
 
 ## What a good pull request has
 
 - A test that fails before the change and passes after, in `tests/` or
   `web/src/*.test.tsx`.
-- The README updated if the change is visible from the outside.
+- The README updated if the change is visible from the outside, and
+  `python tools/figures.py` re-run so its figures and numbers match the code.
 - No new dependency unless the alternative is worse. The Python side has one
   runtime dependency (chainlab); the web side has React and nothing else at
   runtime.
