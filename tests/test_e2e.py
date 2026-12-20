@@ -30,6 +30,7 @@ from types import ModuleType
 from typing import Any
 
 import pytest
+from chainlab.crypto import base58, bech32
 
 from tests.support import FakeNode
 
@@ -65,6 +66,24 @@ BITCOIN_CALLS: list[dict[str, Any]] = [
 ]
 
 
+# The EVM chains explorerlab adds on top of chainlab, with their mainnet chain IDs.
+NEW_EVM = {"arbitrum": 42161, "optimism": 10, "base": 8453, "avalanche": 43114}
+ALL_NETWORKS = ["bitcoin", "litecoin", "dogecoin", "ethereum", "bnb", "polygon", "arbitrum", "optimism",
+                "base", "avalanche", "solana"]
+LTC_ADDRESS = bech32.encode_segwit("ltc", 0, bytes(range(20)))
+DOGE_ADDRESS = base58.encode_check(bytes([30]) + bytes(range(20)))
+LITECOIN_CALLS: list[dict[str, Any]] = [
+    {"method": "getblockchaininfo", "params": [], "result": {"chain": "main", "blocks": 2_900_000, "headers": 2_900_000}},
+    {"method": "scantxoutset", "params": ["start", [f"addr({LTC_ADDRESS})"]],
+     "result": {"success": True, "total_amount": 1.25, "height": 2_900_000,
+                "unspents": [{"txid": "aa" * 32, "vout": 0, "amount": 1.25, "height": 2_899_990}]}},
+]
+# A Dogecoin node from before scantxoutset: every unrecorded method is "method not found".
+DOGECOIN_CALLS: list[dict[str, Any]] = [
+    {"method": "getblockchaininfo", "params": [], "result": {"chain": "main", "blocks": 5_500_000, "headers": 5_500_000}},
+]
+
+
 def _free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -95,6 +114,9 @@ class Nodes:
         self.evm_fork, self.port_fork = mockevm.start_in_thread(seed="split", fork_at=3)
         self.solana, self.port_solana = mocknode.start_in_thread()
         self.bitcoin = FakeNode(BITCOIN_CALLS)
+        self.litecoin = FakeNode(LITECOIN_CALLS)
+        self.dogecoin = FakeNode(DOGECOIN_CALLS)
+        self.layer2 = {key: mockevm.start_in_thread(chain_id=chain_id) for key, chain_id in NEW_EVM.items()}
         self.dead = f"http://127.0.0.1:{_free_port()}"
 
     def url(self, port: int) -> str:
@@ -102,9 +124,12 @@ class Nodes:
 
     def config(self) -> dict[str, Any]:
         return {
-            "networks": ["bitcoin", "ethereum", "bnb", "polygon", "solana"],
+            "networks": list(ALL_NETWORKS),
             "chains": {
                 "bitcoin": {"endpoint": self.bitcoin.url},
+                "litecoin": {"endpoint": self.litecoin.url},
+                "dogecoin": {"endpoint": self.dogecoin.url},
+                **{key: {"endpoint": self.url(port)} for key, (_, port) in self.layer2.items()},
                 # A dead node first: the answer must come from the second one,
                 # and the page must say it fell back.
                 "ethereum": {"endpoints": [self.dead, self.url(self.port_a)]},
@@ -113,6 +138,8 @@ class Nodes:
                 "polygon": {"endpoint": self.url(self.port_a)},
                 "solana": {"endpoint": self.url(self.port_solana)},
             },
+            # explorerlab has a Polygon spec (chain 137); this entry replaces it, as a
+            # devnet or a fork would, and points it at a node that answers 31337.
             "chain_specs": [
                 {"key": "polygon", "kind": "evm", "name": "Polygon", "symbol": "POL", "network": "devnet",
                  "default_endpoint": self.url(self.port_a), "decimals": 18, "chain_id": mockevm.CHAIN_ID,
@@ -121,10 +148,12 @@ class Nodes:
         }
 
     def close(self) -> None:
-        for server in (self.evm_a, self.evm_b, self.evm_fork, self.solana):
+        for server in (self.evm_a, self.evm_b, self.evm_fork, self.solana,
+                       *(server for server, _ in self.layer2.values())):
             server.shutdown()
             server.server_close()
-        self.bitcoin.close()
+        for node in (self.bitcoin, self.litecoin, self.dogecoin):
+            node.close()
 
 
 @pytest.fixture(scope="module")
@@ -175,7 +204,7 @@ def test_check_asks_every_node_and_says_where_it_fell_back(workdir: Path) -> Non
     _no_traceback(result)
     assert result.returncode == 0, result.stdout + result.stderr
     rows = {line.split()[0]: line.split() for line in result.stdout.splitlines()[1:] if line.strip()}
-    assert set(rows) == {"bitcoin", "ethereum", "bnb", "polygon", "solana"}
+    assert list(rows) == ALL_NETWORKS
     assert all(row[1] == "ok" for row in rows.values())
     assert rows["bitcoin"][2] == "102"
     assert rows["ethereum"][2] == str(mockevm.HEIGHT)
@@ -208,10 +237,10 @@ def test_check_exits_1_when_a_node_is_down_and_does_not_call_it_a_fallback(workd
 
 def test_check_names_a_network_it_cannot_show(workdir: Path, nodes: Nodes) -> None:
     config = nodes.config()
-    config["networks"].append("avalanche")
+    config["networks"].append("gnosis")
     (workdir / "extra.json").write_text(json.dumps(config), encoding="utf-8")
     result = _run("check", "--config", "extra.json", cwd=workdir)
-    assert "avalanche" in result.stdout and "no chain spec" in result.stdout
+    assert "gnosis" in result.stdout and "no chain spec" in result.stdout
 
 
 def test_the_example_config_in_the_repository_loads(tmp_path: Path) -> None:
@@ -219,7 +248,7 @@ def test_the_example_config_in_the_repository_loads(tmp_path: Path) -> None:
     result = _run("check", "--config", "example.json", "--json", cwd=tmp_path, timeout=120)
     _no_traceback(result)
     payload = json.loads(result.stdout)
-    assert [entry["chain"] for entry in payload["networks"]] == ["bitcoin", "ethereum", "bnb", "polygon", "solana"]
+    assert [entry["chain"] for entry in payload["networks"]] == ALL_NETWORKS
 
 
 @pytest.mark.parametrize(
@@ -354,12 +383,51 @@ def test_networks_reports_every_chain_and_the_fallback(served: Served) -> None:
     assert states["bnb"]["fallback"] is False
 
 
-@pytest.mark.parametrize("chain", ["bitcoin", "ethereum", "solana"])
+@pytest.mark.parametrize("chain", ["bitcoin", "ethereum", "solana", *NEW_EVM])
 def test_the_latest_block_link_on_the_network_page_opens_on_every_chain(served: Served, chain: str) -> None:
     status, payload = served.get(f"/api/network/{chain}/block/latest")
     assert status == 200, payload
-    expected = {"bitcoin": 102, "ethereum": mockevm.HEIGHT, "solana": mocknode.LAST_SLOT}[chain]
+    expected = {"bitcoin": 102, "solana": mocknode.LAST_SLOT}.get(chain, mockevm.HEIGHT)
     assert payload["block"]["height"] == expected
+
+
+@pytest.mark.parametrize(("chain", "chain_id"), [*NEW_EVM.items(), ("polygon", mockevm.CHAIN_ID)])
+def test_each_added_evm_chain_checks_it_is_talking_to_that_chain(served: Served, chain: str, chain_id: int) -> None:
+    status, payload = served.get(f"/api/network/{chain}")
+    assert status == 200, payload
+    assert payload["kind"] == "evm" and payload["chain_id"] == chain_id
+    assert payload["status"]["chain_id"] == chain_id
+    assert payload["status"]["chain_id_matches"] is True
+
+
+def test_an_evm_chain_pointed_at_the_wrong_node_says_so(tmp_path: Path, nodes: Nodes) -> None:
+    config = tmp_path / "wrong.json"
+    config.write_text(json.dumps({"networks": ["arbitrum"],
+                                  "chains": {"arbitrum": {"endpoint": nodes.url(nodes.port_a)}}}))
+    result = _run("check", "--config", str(config), "--json", cwd=tmp_path)
+    status = json.loads(result.stdout)["networks"][0]["status"]
+    assert status["chain_id"] == mockevm.CHAIN_ID and status["expected_chain_id"] == 42161
+    assert status["chain_id_matches"] is False
+
+
+def test_a_litecoin_address_reads_its_utxo_set(served: Served) -> None:
+    status, payload = served.get(f"/api/network/litecoin/address/{LTC_ADDRESS}")
+    assert status == 200, payload
+    assert payload["account"]["balance"]["formatted"] == "1.25"
+    assert payload["account"]["balance"]["symbol"] == "LTC"
+    assert payload["account"]["utxo_count"] == 1
+
+
+def test_a_node_without_scantxoutset_is_named_not_reported_down(served: Served) -> None:
+    status, payload = served.get(f"/api/network/dogecoin/address/{DOGE_ADDRESS}")
+    assert status == 409, payload
+    assert "no scantxoutset" in payload["error"]["message"]
+
+
+@pytest.mark.parametrize(("chain", "address"), [("litecoin", LTC_ADDRESS), ("dogecoin", DOGE_ADDRESS)])
+def test_search_recognises_litecoin_and_dogecoin_addresses(served: Served, chain: str, address: str) -> None:
+    status, payload = served.get(f"/api/search?chain={chain}&q={address}")
+    assert status == 200 and payload["kind"] == "address"
 
 
 @pytest.mark.parametrize(

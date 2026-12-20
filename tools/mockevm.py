@@ -12,6 +12,7 @@ split after it, which is what quorum mode is for.
 
     python tools/mockevm.py --port 8545
     python tools/mockevm.py --port 8548 --seed other --fork-at 3
+    python tools/mockevm.py --port 8549 --chain-id 42161     # answers as Arbitrum One
 
 The chain it serves: block 0 is empty; every later block holds one transfer
 from SENDER to TOKEN that emits one Transfer log. Block 4 also holds an
@@ -56,7 +57,11 @@ def word(address: str) -> str:
 class Chain:
     """The blocks, transactions and receipts one node serves."""
 
-    def __init__(self, seed: str = "explorerlab", fork_at: int | None = None, height: int = HEIGHT) -> None:
+    def __init__(
+        self, seed: str = "explorerlab", fork_at: int | None = None, height: int = HEIGHT,
+        chain_id: int = CHAIN_ID,
+    ) -> None:
+        self.chain_id = chain_id
         self.seed = seed
         self.fork_at = fork_at
         self.height = height
@@ -123,7 +128,7 @@ class Chain:
             "nonce": hex(2 * number + index),
             "input": data if kind == "transfer" else "0x",
             "type": "0x2",
-            "chainId": hex(CHAIN_ID),
+            "chainId": hex(self.chain_id),
         }
         logs = []
         if kind == "transfer":
@@ -164,9 +169,9 @@ class Chain:
         if method == "web3_clientVersion":
             return "explorerlab-mockevm/0.1 (synthetic data, not a node)"
         if method == "eth_chainId":
-            return hex(CHAIN_ID)
+            return hex(self.chain_id)
         if method == "net_version":
-            return str(CHAIN_ID)
+            return str(self.chain_id)
         if method == "eth_blockNumber":
             return hex(self.height)
         if method == "eth_gasPrice":
@@ -249,10 +254,10 @@ def _server(port: int, chain: Chain, host: str = "127.0.0.1") -> ThreadingHTTPSe
 
 
 def start_in_thread(
-    port: int = 0, *, seed: str = "explorerlab", fork_at: int | None = None
+    port: int = 0, *, seed: str = "explorerlab", fork_at: int | None = None, chain_id: int = CHAIN_ID
 ) -> tuple[ThreadingHTTPServer, int]:
     """For the tests: a node on a free port, already serving."""
-    server = _server(port, Chain(seed, fork_at))
+    server = _server(port, Chain(seed, fork_at, chain_id=chain_id))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, int(server.server_address[1])
 
@@ -263,9 +268,10 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8545)
     parser.add_argument("--seed", default="explorerlab", help="label for the blocks after --fork-at")
     parser.add_argument("--fork-at", type=int, default=None, help="first height that uses --seed")
+    parser.add_argument("--chain-id", type=int, default=CHAIN_ID, help="what eth_chainId answers (31337)")
     args = parser.parse_args()
-    server = _server(args.port, Chain(args.seed, args.fork_at), args.host)
-    print(f"mock EVM node on http://{args.host}:{args.port} (synthetic data, chain id {CHAIN_ID})")
+    server = _server(args.port, Chain(args.seed, args.fork_at, chain_id=args.chain_id), args.host)
+    print(f"mock EVM node on http://{args.host}:{args.port} (synthetic data, chain id {args.chain_id})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

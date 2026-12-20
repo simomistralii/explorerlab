@@ -151,6 +151,27 @@ describe("address page", () => {
   });
 });
 
+describe("address page on any EVM chain", () => {
+  it("offers the log scan on an EVM chain it does not know by name", async () => {
+    const view: AddressView = {
+      view: "address",
+      chain: "arbitrum",
+      address: "0xcf7ed3acca5a467e9e704c703e8d87f634fb0fc9",
+      account: {
+        balance: { amount: "0", formatted: "0", symbol: "ETH" },
+        nonce: 0,
+        contract: { is_contract: false, code_size: 0, code_hash: null },
+        history: { state: "unavailable", reason: "An EVM node keeps no address index." },
+      },
+      source: { ...source, chain: "arbitrum" },
+    };
+    vi.stubGlobal("fetch", mockFetch(view));
+    render(<AddressPage chain="arbitrum" address="0xcf7ed3acca5a467e9e704c703e8d87f634fb0fc9" />);
+    await waitFor(() => expect(screen.getByText("this node cannot answer that")).toBeTruthy());
+    expect(screen.getByText(/scan the last 1,000 blocks/)).toBeTruthy();
+  });
+});
+
 describe("quorum panel", () => {
   it("shows a disagreement rather than a single answer", async () => {
     const payload: QuorumPayload = {

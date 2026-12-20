@@ -69,7 +69,8 @@ export function AddressPage({ chain, address }: { chain: string; address: string
             <Badge tone="warn">this node cannot answer that</Badge>
             <p>{history.reason}</p>
             {history.alternative ? <p className="muted">{history.alternative}</p> : null}
-            {chain === "ethereum" || chain === "bnb" || chain === "polygon" ? (
+            {/* Any EVM chain can scan its logs; the view says it is one by carrying contract info. */}
+            {account.contract ? (
               <button type="button" onClick={() => setScan((value) => !value)}>
                 {scan ? "hide the log scan" : "scan the last 1,000 blocks of logs instead"}
               </button>

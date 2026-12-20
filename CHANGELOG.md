@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Added
+
+- Six more chains, eleven in all: Litecoin and Dogecoin (chainlab's specs) and
+  Arbitrum One, OP Mainnet, Base and the Avalanche C-Chain, with Polygon now
+  built in rather than declared in the example config. The EVM specs live in
+  `explorerlab.chains`; a `chain_specs` entry with the same key still replaces
+  one. No change to chainlab was needed.
+- `tools/mockevm.py --chain-id`, so a synthetic node can answer as any EVM chain.
+
+### Fixed
+
+- A Bitcoin-family adapter was built without its network and version bytes, so
+  it validated every address as a regtest Bitcoin address: a mainnet Bitcoin,
+  Litecoin or Dogecoin address was refused.
+- An address page on a node without `scantxoutset` reported the node as down; it
+  now says the node lacks that call (a 409).
+- The address page offered the log scan only on ethereum, bnb and polygon by
+  name; it now offers it on every EVM chain.
+
+
+## Review (pull request 8)
+
 ### Fixed
 
 - "Open the latest block" on the Network page failed on Bitcoin (a 503) and

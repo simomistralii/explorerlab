@@ -33,32 +33,62 @@
 <path d="M298 165 l-9 -5 v10 z" fill="#22d3ee"/>
 <line x1="560" y1="165" x2="608" y2="165" stroke="#a78bfa" stroke-width="2" class="flow"/>
 <path d="M608 165 l-9 -5 v10 z" fill="#a78bfa"/>
-<rect x="940" y="70" width="220" height="40" rx="10" fill="#0b1230" stroke="#f7931a" stroke-width="1.4"/>
-<circle cx="962" cy="90" r="6" fill="#f7931a"/>
-<text x="978" y="95" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Bitcoin</text>
-<text x="1146" y="95" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">bitcoin</text>
-<path d="M870 165 C905 165 905 90 938 90" fill="none" stroke="#f7931a" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
-<rect x="940" y="122" width="220" height="40" rx="10" fill="#0b1230" stroke="#8a92f8" stroke-width="1.4"/>
-<circle cx="962" cy="142" r="6" fill="#8a92f8"/>
-<text x="978" y="147" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Ethereum</text>
-<text x="1146" y="147" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
-<path d="M870 165 C905 165 905 142 938 142" fill="none" stroke="#8a92f8" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
-<rect x="940" y="174" width="220" height="40" rx="10" fill="#0b1230" stroke="#f0b90b" stroke-width="1.4"/>
-<circle cx="962" cy="194" r="6" fill="#f0b90b"/>
-<text x="978" y="199" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">BNB Smart Chain</text>
-<text x="1146" y="199" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
-<path d="M870 165 C905 165 905 194 938 194" fill="none" stroke="#f0b90b" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
-<rect x="940" y="226" width="220" height="40" rx="10" fill="#0b1230" stroke="#a46cf5" stroke-width="1.4"/>
-<circle cx="962" cy="246" r="6" fill="#a46cf5"/>
-<text x="978" y="251" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Polygon</text>
-<text x="1146" y="251" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
-<path d="M870 165 C905 165 905 246 938 246" fill="none" stroke="#a46cf5" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
-<rect x="940" y="278" width="220" height="40" rx="10" fill="#0b1230" stroke="#14f195" stroke-width="1.4"/>
-<circle cx="962" cy="298" r="6" fill="#14f195"/>
-<text x="978" y="303" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="14" font-weight="400" fill="#e6edf7" text-anchor="start">Solana</text>
-<text x="1146" y="303" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#8b9bb4" text-anchor="end">solana</text>
-<path d="M870 165 C905 165 905 298 938 298" fill="none" stroke="#14f195" stroke-opacity="0.8" stroke-width="1.5" class="flow"/>
-<text x="1160" y="342" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#8b9bb4" text-anchor="end">yours: localhost unless you say otherwise</text>
+<rect x="940" y="56" width="220" height="26" rx="8" fill="#0b1230" stroke="#f7931a" stroke-width="1.3"/>
+<circle cx="958" cy="69" r="5" fill="#f7931a"/>
+<text x="972" y="73" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#e6edf7" text-anchor="start">Bitcoin</text>
+<text x="1150" y="73" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#8b9bb4" text-anchor="end">bitcoin</text>
+<path d="M870 165 C905 165 905 69 938 69" fill="none" stroke="#f7931a" stroke-opacity="0.8" stroke-width="1.3" class="flow"/>
+<rect x="940" y="87" width="220" height="26" rx="8" fill="#0b1230" stroke="#a9bcd9" stroke-width="1.3"/>
+<circle cx="958" cy="100" r="5" fill="#a9bcd9"/>
+<text x="972" y="104" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#e6edf7" text-anchor="start">Litecoin</text>
+<text x="1150" y="104" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#8b9bb4" text-anchor="end">bitcoin</text>
+<path d="M870 165 C905 165 905 100 938 100" fill="none" stroke="#a9bcd9" stroke-opacity="0.8" stroke-width="1.3" class="flow"/>
+<rect x="940" y="118" width="220" height="26" rx="8" fill="#0b1230" stroke="#d4b44a" stroke-width="1.3"/>
+<circle cx="958" cy="131" r="5" fill="#d4b44a"/>
+<text x="972" y="135" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#e6edf7" text-anchor="start">Dogecoin</text>
+<text x="1150" y="135" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#8b9bb4" text-anchor="end">bitcoin</text>
+<path d="M870 165 C905 165 905 131 938 131" fill="none" stroke="#d4b44a" stroke-opacity="0.8" stroke-width="1.3" class="flow"/>
+<rect x="940" y="149" width="220" height="26" rx="8" fill="#0b1230" stroke="#8a92f8" stroke-width="1.3"/>
+<circle cx="958" cy="162" r="5" fill="#8a92f8"/>
+<text x="972" y="166" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#e6edf7" text-anchor="start">Ethereum</text>
+<text x="1150" y="166" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
+<path d="M870 165 C905 165 905 162 938 162" fill="none" stroke="#8a92f8" stroke-opacity="0.8" stroke-width="1.3" class="flow"/>
+<rect x="940" y="180" width="220" height="26" rx="8" fill="#0b1230" stroke="#f0b90b" stroke-width="1.3"/>
+<circle cx="958" cy="193" r="5" fill="#f0b90b"/>
+<text x="972" y="197" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#e6edf7" text-anchor="start">BNB Smart Chain</text>
+<text x="1150" y="197" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
+<path d="M870 165 C905 165 905 193 938 193" fill="none" stroke="#f0b90b" stroke-opacity="0.8" stroke-width="1.3" class="flow"/>
+<rect x="940" y="211" width="220" height="26" rx="8" fill="#0b1230" stroke="#a46cf5" stroke-width="1.3"/>
+<circle cx="958" cy="224" r="5" fill="#a46cf5"/>
+<text x="972" y="228" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#e6edf7" text-anchor="start">Polygon PoS</text>
+<text x="1150" y="228" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
+<path d="M870 165 C905 165 905 224 938 224" fill="none" stroke="#a46cf5" stroke-opacity="0.8" stroke-width="1.3" class="flow"/>
+<rect x="940" y="242" width="220" height="26" rx="8" fill="#0b1230" stroke="#28a0f0" stroke-width="1.3"/>
+<circle cx="958" cy="255" r="5" fill="#28a0f0"/>
+<text x="972" y="259" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#e6edf7" text-anchor="start">Arbitrum One</text>
+<text x="1150" y="259" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
+<path d="M870 165 C905 165 905 255 938 255" fill="none" stroke="#28a0f0" stroke-opacity="0.8" stroke-width="1.3" class="flow"/>
+<rect x="940" y="273" width="220" height="26" rx="8" fill="#0b1230" stroke="#ff4d5e" stroke-width="1.3"/>
+<circle cx="958" cy="286" r="5" fill="#ff4d5e"/>
+<text x="972" y="290" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#e6edf7" text-anchor="start">OP Mainnet</text>
+<text x="1150" y="290" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
+<path d="M870 165 C905 165 905 286 938 286" fill="none" stroke="#ff4d5e" stroke-opacity="0.8" stroke-width="1.3" class="flow"/>
+<rect x="940" y="304" width="220" height="26" rx="8" fill="#0b1230" stroke="#4d8bff" stroke-width="1.3"/>
+<circle cx="958" cy="317" r="5" fill="#4d8bff"/>
+<text x="972" y="321" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#e6edf7" text-anchor="start">Base</text>
+<text x="1150" y="321" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
+<path d="M870 165 C905 165 905 317 938 317" fill="none" stroke="#4d8bff" stroke-opacity="0.8" stroke-width="1.3" class="flow"/>
+<rect x="940" y="335" width="220" height="26" rx="8" fill="#0b1230" stroke="#ff6b6b" stroke-width="1.3"/>
+<circle cx="958" cy="348" r="5" fill="#ff6b6b"/>
+<text x="972" y="352" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#e6edf7" text-anchor="start">Avalanche C-Chain</text>
+<text x="1150" y="352" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#8b9bb4" text-anchor="end">evm</text>
+<path d="M870 165 C905 165 905 348 938 348" fill="none" stroke="#ff6b6b" stroke-opacity="0.8" stroke-width="1.3" class="flow"/>
+<rect x="940" y="366" width="220" height="26" rx="8" fill="#0b1230" stroke="#14f195" stroke-width="1.3"/>
+<circle cx="958" cy="379" r="5" fill="#14f195"/>
+<text x="972" y="383" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#e6edf7" text-anchor="start">Solana</text>
+<text x="1150" y="383" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="10" font-weight="400" fill="#8b9bb4" text-anchor="end">solana</text>
+<path d="M870 165 C905 165 905 379 938 379" fill="none" stroke="#14f195" stroke-opacity="0.8" stroke-width="1.3" class="flow"/>
+<text x="1160" y="409" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#8b9bb4" text-anchor="end">yours: localhost unless you say otherwise</text>
 <rect x="300" y="300" width="570" height="96" rx="14" fill="#fb7185" fill-opacity="0.07" stroke="#fb7185" stroke-dasharray="5 5" class="deny"/>
 <text x="320" y="330" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" font-weight="700" fill="#fb7185" text-anchor="start">refused before a socket opens</text>
 <text x="320" y="356" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="start">17 explorer APIs · 27 hosted RPC providers · any other machine</text>

@@ -9,8 +9,8 @@
 ![read-only](https://img.shields.io/badge/keys%20held-0-34d399?style=flat-square)
 ![MIT](https://img.shields.io/badge/licence-MIT-f472b6?style=flat-square)
 
-**Blocks, transactions and addresses on Bitcoin, Ethereum, BNB Smart Chain, Polygon and Solana,**
-**read only from the nodes _you_ configure.**
+**Blocks, transactions and addresses on eleven chains (Bitcoin, Litecoin, Dogecoin, Ethereum, BNB Smart Chain,**
+**Polygon, Arbitrum, Optimism, Base, Avalanche and Solana), read only from the nodes _you_ configure.**
 No explorer API · no hosted indexer · no telemetry · no keys · no transaction ever sent.
 
 </div>
@@ -18,18 +18,27 @@ No explorer API · no hosted indexer · no telemetry · no keys · no transactio
 <!-- figures:stats -->
 | chains | hosts refused by name | keys held | Python tests | front-end tests |
 | :---: | :---: | :---: | :---: | :---: |
-| **5** | **44** (17 explorers, 27 hosted RPC) | **0** | **109** (51 end to end) | **9** |
+| **11** | **44** (17 explorers, 27 hosted RPC) | **0** | **131** (65 end to end) | **10** |
 <!-- /figures:stats -->
 
 ```console
 $ explorerlab check
 network    state        height  endpoint                     fallback
 bitcoin    ok              102  127.0.0.1:18443              no
+litecoin   ok              205  127.0.0.1:9332               no
+dogecoin   ok              150  127.0.0.1:22555              no
 ethereum   ok                5  127.0.0.1:8545               no
 bnb        ok                5  127.0.0.1:8546               no
-polygon    ok                5  127.0.0.1:8547               yes
+polygon    ok                5  127.0.0.1:8547               no
+arbitrum   ok                5  127.0.0.1:8549               no
+optimism   ok                5  127.0.0.1:8550               no
+base       ok                5  127.0.0.1:8551               no
+avalanche  ok                5  127.0.0.1:9650/ext/bc/C/rpc  no
 solana     ok             1044  127.0.0.1:8899               no
 ```
+
+(A run against local test nodes on each chain's default port: the synthetic
+EVM and Solana nodes in `tools/`, and three stub UTXO nodes.)
 
 `check` exits 0 when every network answered and 1 when one did not, so a
 script or a cron job can tell.
@@ -147,20 +156,35 @@ side: see *The quorum API, by hand* below.
 
 ```json
 {
-  "networks": ["bitcoin", "ethereum", "bnb", "polygon", "solana"],
+  "networks": ["bitcoin", "litecoin", "ethereum", "arbitrum", "solana", "gnosis"],
   "chains": {
     "bitcoin": {"endpoint": "http://127.0.0.1:18443", "cookie_file": "~/.bitcoin/regtest/.cookie"},
+    "litecoin": {"endpoint": "http://127.0.0.1:9332"},
     "ethereum": {"endpoints": ["http://127.0.0.1:8545", "http://127.0.0.1:8548"]},
-    "bnb": {"endpoint": "http://127.0.0.1:8546"},
-    "polygon": {"endpoint": "http://127.0.0.1:8547"},
-    "solana": {"endpoint": "http://127.0.0.1:8899"}
+    "arbitrum": {"endpoint": "http://127.0.0.1:8549"},
+    "solana": {"endpoint": "http://127.0.0.1:8899"},
+    "gnosis": {"endpoint": "http://127.0.0.1:8552"}
   },
   "chain_specs": [
-    {"key": "polygon", "kind": "evm", "name": "Polygon", "symbol": "POL", "network": "mainnet",
-     "default_endpoint": "http://127.0.0.1:8547", "decimals": 18, "chain_id": 137, "finality_depth": 128}
+    {"key": "gnosis", "kind": "evm", "name": "Gnosis", "symbol": "xDAI", "network": "mainnet",
+     "default_endpoint": "http://127.0.0.1:8552", "decimals": 18, "chain_id": 100, "finality_depth": 0}
   ]
 }
 ```
+
+Without `"networks"` the explorer shows all eleven chains. Bitcoin, Litecoin,
+Dogecoin, Ethereum, BNB Smart Chain and Solana are chainlab's specs; Polygon,
+Arbitrum One, OP Mainnet, Base and the Avalanche C-Chain are explorerlab's, in
+`src/explorerlab/chains.py`, with their mainnet chain IDs and a local default
+endpoint each. Any other EVM chain is one `chain_specs` entry (Gnosis above),
+and an entry with a built-in key replaces it, which is how a devnet, a testnet
+or a fork is pointed at. The status line compares the node's `eth_chainId` with
+the spec's, so an endpoint that is really another chain says so.
+
+A Litecoin or Dogecoin address is checked against that chain's own version
+bytes and bech32 prefix. Its balance and unspent outputs come from
+`scantxoutset`; a node built before Bitcoin Core 0.17 has none, and the page
+says that rather than reporting the node down.
 
 Endpoints are tried top to bottom. `POST /api/config?chain=ethereum&endpoint=…`
 (the RPC page in the UI) rewrites the list, running the same policy first, so a
@@ -203,7 +227,9 @@ The unit tests replay recorded node answers through the real chainlab
 adapters. The end-to-end tests (`tests/test_e2e.py`) run the `explorerlab`
 command from a directory outside the checkout, against nodes listening on
 `127.0.0.1`: `check` and its exit codes, bad input, then a real `serve` process
-read over HTTP: every chain's latest block, 404 for what is not on the chain, an
+read over HTTP: every chain's latest block, each added EVM chain checking it is
+talking to that chain, a Litecoin UTXO set, a Dogecoin node without
+`scantxoutset`, 404 for what is not on the chain, an
 exact fee average past 2<sup>53</sup> wei, a log scan that a node refuses, a
 fallback, a quorum that agrees and one that splits, the DNS-rebinding and
 cross-site guards, and the config editor refusing a hosted provider. CI runs

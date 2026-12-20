@@ -18,7 +18,6 @@ re-run on an unchanged tree is a no-op.
 from __future__ import annotations
 
 import argparse
-import dataclasses
 import math
 import re
 import subprocess
@@ -39,7 +38,7 @@ from chainlab.chains import CHAIN_SPECS, EVM  # noqa: E402
 from chainlab.rpc import BLOCKED_HOST_PATTERNS  # noqa: E402
 
 from explorerlab import __version__  # noqa: E402
-from explorerlab.app import DEFAULT_NETWORKS  # noqa: E402
+from explorerlab.chains import DEFAULT_NETWORKS, EXPLORER_SPECS  # noqa: E402
 
 FONT = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
 SANS = "-apple-system,Segoe UI,Helvetica,Arial,sans-serif"
@@ -56,6 +55,12 @@ CHAIN_COLOURS = {
     "bnb": "#f0b90b",
     "polygon": "#a46cf5",
     "solana": "#14f195",
+    "litecoin": "#a9bcd9",
+    "dogecoin": "#d4b44a",
+    "arbitrum": "#28a0f0",
+    "optimism": "#ff4d5e",
+    "base": "#4d8bff",
+    "avalanche": "#ff6b6b",
 }
 EXPLORERS = ("scan.io", "scan.com", "scan.org", "blockchair", "mempool", "blockstream", "blockchain.info",
              "blockscout", "solana.fm", "solanaexplorer", "explorer.", "btc.com", "snowtrace")
@@ -87,12 +92,9 @@ class _NoNode:
 def chains() -> list[Chain]:
     adapters = {"evm": EvmAdapter, "bitcoin": BitcoinAdapter, "solana": SolanaAdapter}
     found = []
+    specs = {**CHAIN_SPECS, **EXPLORER_SPECS}  # chainlab's, then the EVM chains explorerlab adds
     for key in DEFAULT_NETWORKS:
-        spec = CHAIN_SPECS.get(key)
-        if spec is None:
-            # polygon is not one of chainlab's built-in specs: the example config
-            # declares it as an EVM chain, which is what the explorer reads it as.
-            spec = dataclasses.replace(CHAIN_SPECS["ethereum"], key=key, name=key.capitalize(), symbol="POL")
+        spec = specs[key]
         adapter = adapters[spec.kind](spec, _NoNode())
         found.append(Chain(key, spec.name, spec.symbol, spec.kind, adapter.capabilities()))
     return found
@@ -200,9 +202,9 @@ def _backdrop(width: int, height: int, ident: str) -> list[str]:
 # -- the figures -------------------------------------------------------------------
 def banner(found: list[Chain], tests: int) -> str:
     width, height = 1200, 360
-    cx, cy, radius = 930, 180, 118
+    cx, cy, radius = 940, 180, 112
     style = (
-        ".spin{transform-origin:930px 180px;animation:spin 40s linear infinite}"
+        ".spin{transform-origin:940px 180px;animation:spin 40s linear infinite}"
         ".pulse{animation:pulse 2.6s ease-in-out infinite}"
         ".flow{stroke-dasharray:6 10;animation:flow 1.6s linear infinite}"
         ".scan{animation:scan 6s linear infinite}"
@@ -245,12 +247,16 @@ def banner(found: list[Chain], tests: int) -> str:
         x_node = cx + radius * math.cos(angle)
         y_node = cy + radius * math.sin(angle)
         body.append(f'<line x1="{cx}" y1="{cy}" x2="{x_node:.1f}" y2="{y_node:.1f}" stroke="{chain.colour}" '
-                    f'stroke-opacity="0.75" stroke-width="1.6" class="flow" style="animation-delay:-{index * 0.3:.1f}s"/>')
-        body.append(f'<circle cx="{x_node:.1f}" cy="{y_node:.1f}" r="24" fill="#0b1230" stroke="{chain.colour}" '
+                    f'stroke-opacity="0.75" stroke-width="1.6" class="flow" style="animation-delay:-{index * 0.2:.1f}s"/>')
+        body.append(f'<circle cx="{x_node:.1f}" cy="{y_node:.1f}" r="20" fill="#0b1230" stroke="{chain.colour}" '
                     f'stroke-width="2" filter="url(#b-glow)"/>')
-        body.append(_text(x_node, y_node + 5, chain.symbol, size=13, weight=700, fill=chain.colour, anchor="middle"))
-        label_y = y_node + (40 if math.sin(angle) >= -0.2 else -34)
-        body.append(_text(x_node, label_y, chain.key, size=12, fill=DIM, anchor="middle"))
+        body.append(_text(x_node, y_node + 4, chain.symbol, size=10, weight=700, fill=chain.colour, anchor="middle"))
+        # the name sits outside the ring, on the node's own spoke
+        x_label = cx + (radius + 34) * math.cos(angle)
+        y_label = cy + (radius + 34) * math.sin(angle) + 4
+        side = math.cos(angle)
+        anchor = "middle" if abs(side) < 0.3 else ("start" if side > 0 else "end")
+        body.append(_text(x_label, y_label, chain.key, size=11, fill=DIM, anchor=anchor))
     body.append(f'<circle cx="{cx}" cy="{cy}" r="46" fill="{CYAN}" fill-opacity="0.08" class="pulse"/>')
     body.append(f'<circle cx="{cx}" cy="{cy}" r="34" fill="#0b1230" stroke="{CYAN}" stroke-width="2" '
                 'filter="url(#b-glow)"/>')
@@ -287,17 +293,17 @@ def architecture(found: list[Chain]) -> str:
                                               "fallback + provenance", "hardened HTTP server"])
     arrow(250, 165, 298, 165, CYAN)
     arrow(560, 165, 608, 165, VIOLET)
-    top = 70
+    top, step = 56, 31
     for index, chain in enumerate(found):
-        y = top + index * 52
-        body.append(f'<rect x="940" y="{y}" width="220" height="40" rx="10" fill="#0b1230" '
-                    f'stroke="{chain.colour}" stroke-width="1.4"/>')
-        body.append(f'<circle cx="962" cy="{y + 20}" r="6" fill="{chain.colour}"/>')
-        body.append(_text(978, y + 25, chain.name, size=14, fill=INK))
-        body.append(_text(1146, y + 25, chain.kind, size=11, fill=DIM, anchor="end"))
-        body.append(f'<path d="M870 165 C905 165 905 {y + 20} 938 {y + 20}" fill="none" stroke="{chain.colour}" '
-                    f'stroke-opacity="0.8" stroke-width="1.5" class="flow"/>')
-    body.append(_text(1160, top + len(found) * 52 + 12, "yours: localhost unless you say otherwise",
+        y = top + index * step
+        body.append(f'<rect x="940" y="{y}" width="220" height="26" rx="8" fill="#0b1230" '
+                    f'stroke="{chain.colour}" stroke-width="1.3"/>')
+        body.append(f'<circle cx="958" cy="{y + 13}" r="5" fill="{chain.colour}"/>')
+        body.append(_text(972, y + 17, chain.name, size=12, fill=INK))
+        body.append(_text(1150, y + 17, chain.kind, size=10, fill=DIM, anchor="end"))
+        body.append(f'<path d="M870 165 C905 165 905 {y + 13} 938 {y + 13}" fill="none" stroke="{chain.colour}" '
+                    f'stroke-opacity="0.8" stroke-width="1.3" class="flow"/>')
+    body.append(_text(1160, top + len(found) * step + 12, "yours: localhost unless you say otherwise",
                       size=12, fill=DIM, anchor="end"))
     # what never gets a socket
     body.append(f'<rect x="300" y="300" width="570" height="96" rx="14" fill="{RED}" fill-opacity="0.07" '

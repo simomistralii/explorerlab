@@ -23,7 +23,7 @@ from chainlab.adapters.bitcoin import BitcoinAdapter
 from chainlab.crypto import secp256k1
 from chainlab.crypto.keccak import keccak_256
 from chainlab.endpoints import AllEndpointsFailed
-from chainlab.errors import RpcError, TransportError, ValidationError
+from chainlab.errors import CapabilityError, RpcError, TransportError, ValidationError
 from chainlab.units import format_units
 
 
@@ -38,6 +38,8 @@ class NotFound(ValidationError):
 #: Bitcoin Core's RPC codes for "no such block" (-5, RPC_INVALID_ADDRESS_OR_KEY,
 #: which getblock uses for an unknown hash) and "height out of range" (-8).
 BITCOIN_NOT_FOUND_CODES = {-5, -8}
+#: JSON-RPC 2.0's "method not found".
+METHOD_NOT_FOUND = -32601
 #: How far back from the tip to look for a slot that has a block: a leader can
 #: skip its slot, and then getBlock answers null for it.
 SOLANA_SKIPPED_SLOT_LOOKBACK = 32
@@ -714,12 +716,23 @@ def _evm_address(
 
 
 def _bitcoin_address(adapter: ChainAdapter, source: Source, address: str) -> dict[str, Any]:
-    balance = adapter.get_balance(address)
-    source.note()
     if not isinstance(adapter, BitcoinAdapter):
         raise ValidationError(f"{adapter.chain}: the UTXO set comes from a Bitcoin node")
-    utxos = adapter.get_utxos(address)
-    source.note()
+    try:
+        balance = adapter.get_balance(address)
+        source.note()
+        utxos = adapter.get_utxos(address)
+        source.note()
+    except (RpcError, TransportError) as exc:
+        # Older Bitcoin-family nodes (forks that branched before Bitcoin Core
+        # 0.17) have no scantxoutset: the node says "method not found".
+        if rpc_codes(exc) == {METHOD_NOT_FOUND}:
+            raise CapabilityError(
+                f"the {adapter.spec.name} node behind this endpoint has no scantxoutset, so it cannot "
+                "list an address's unspent outputs or its balance. A node with scantxoutset (Bitcoin "
+                "Core 0.17 or later, or a fork built on it) can."
+            ) from None
+        raise
     return {
         "balance": amount(adapter.spec, balance.amount),
         "note": balance.note,

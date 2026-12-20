@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "explorerlab"
 version = "0.1.0"
-description = "A trustless multi-chain block explorer: reads blocks, transactions and addresses from nodes you configure, with no explorer API and no hosted indexer."
+description = "A trustless block explorer for eleven chains: reads blocks, transactions and addresses from nodes you configure, with no explorer API and no hosted indexer."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Simo Ka" }]
-keywords = ["blockchain", "block-explorer", "bitcoin", "ethereum", "solana", "bnb-chain", "polygon", "self-hosted", "json-rpc"]
+keywords = ["blockchain", "block-explorer", "bitcoin", "litecoin", "dogecoin", "ethereum", "solana", "bnb-chain", "polygon", "arbitrum", "optimism", "base", "avalanche", "self-hosted", "json-rpc"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",

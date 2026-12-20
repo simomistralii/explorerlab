@@ -26,7 +26,7 @@ import chainlab
 from chainlab.adapters import BitcoinAdapter, EvmAdapter, SolanaAdapter
 from chainlab.adapters.base import ChainAdapter
 from chainlab.chains import BITCOIN, EVM, SOLANA
-from chainlab.config import Config, default_config_path, load_config
+from chainlab.config import Config, default_config_path
 from chainlab.crypto import secp256k1
 from chainlab.endpoints import FallbackClient, build_clients, quorum_call
 from chainlab.errors import (
@@ -39,15 +39,15 @@ from chainlab.errors import (
     ValidationError,
 )
 from chainlab.rpc import BLOCKED_HOST_PATTERNS, check_endpoint
+from chainlab.tx import btc_tx
 from chainlab.units import format_units
 
 from explorerlab import __version__
+from explorerlab.chains import DEFAULT_NETWORKS, load_explorer_config
 from explorerlab.search import resolve
 from explorerlab.views import NotFound, address_view, block_view, hexint, transaction_view
 
-#: The five networks this explorer is built for. A config may override the
-#: list with "networks": [...]; anything of a kind we cannot read is not shown.
-DEFAULT_NETWORKS = ("bitcoin", "ethereum", "bnb", "polygon", "solana")
+__all__ = ["DEFAULT_NETWORKS", "ExplorerApp"]  # DEFAULT_NETWORKS: see explorerlab.chains
 ADAPTERS = {EVM: EvmAdapter, BITCOIN: BitcoinAdapter, SOLANA: SolanaAdapter}
 STATUS_TTL_SECONDS = 5.0
 
@@ -95,7 +95,7 @@ class ExplorerApp:
         status_timeout: float = 4.0,
     ) -> None:
         self.config_path = Path(config_path) if config_path else default_config_path()
-        self.config = config or load_config(self.config_path, must_exist=False)
+        self.config = config or load_explorer_config(self.config_path, must_exist=False)
         self.status_timeout = status_timeout
         self._adapters: dict[tuple[str, float], ChainAdapter] = {}
         self._injected: dict[str, ChainAdapter] = dict(adapters or {})
@@ -105,7 +105,7 @@ class ExplorerApp:
 
     # -- resources --------------------------------------------------------
     def _read_networks(self) -> list[str]:
-        """The networks the config file asks for, or the five this explorer is for."""
+        """The networks the config file asks for, or every one this explorer knows."""
         try:
             payload = json.loads(self.config_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -138,7 +138,7 @@ class ExplorerApp:
                 config = self.config.chain(chain)
                 clients = build_clients(config, timeout=timeout)
                 client = FallbackClient(clients, chain=chain, timeout=timeout)
-                self._adapters[key] = ADAPTERS[spec.kind](spec, client)
+                self._adapters[key] = _build_adapter(spec, client)
             return self._adapters[key]
 
     def _spec(self, chain: str) -> Any:
@@ -482,13 +482,28 @@ class ExplorerApp:
         return {"updated": chain, "endpoints": [_display_url(url) for url in urls], **self.config_payload()}
 
     def reload(self) -> None:
-        self.config = load_config(self.config_path, must_exist=False)
+        self.config = load_explorer_config(self.config_path, must_exist=False)
         self._networks = self._read_networks()
         with self._lock:
             for adapter in self._adapters.values():
                 adapter.close()
             self._adapters.clear()
             self._status.clear()
+
+
+def _build_adapter(spec: Any, client: FallbackClient) -> ChainAdapter:
+    """The adapter for a spec, built the way chainlab's own from_config builds it.
+
+    A Bitcoin-family adapter needs the spec's network and address version
+    bytes, or it validates every address as a regtest Bitcoin address: a
+    mainnet Bitcoin, Litecoin or Dogecoin address would be refused.
+    """
+    if spec.kind == BITCOIN:
+        network = spec.network if spec.network in btc_tx.NETWORKS else "regtest"
+        params = spec.address_params if spec.address_versions else None
+        return BitcoinAdapter(spec, client, network=network, params=params)
+    adapter: ChainAdapter = ADAPTERS[spec.kind](spec, client)
+    return adapter
 
 
 def _display_attempts(attempts: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
