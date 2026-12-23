@@ -1,3 +1,11 @@
+## Unreleased
+
+### Added
+
+- `GET /api/network/<chain>/block/<id>?format=markdown` answers with the
+  block page's fields as Markdown in a `markdown` field, for pasting into a
+  review or an issue. An unknown `format` is a 400 before any node is asked.
+
 ## 0.2.1 (2026-12-21)
 
 Documentation only: 0.2.0's PyPI page carried the pre-release README, which

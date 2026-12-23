@@ -45,7 +45,14 @@ from chainlab.units import format_units
 from explorerlab import __version__
 from explorerlab.chains import DEFAULT_NETWORKS, load_explorer_config
 from explorerlab.search import resolve
-from explorerlab.views import NotFound, address_view, block_view, hexint, transaction_view
+from explorerlab.views import (
+    NotFound,
+    address_view,
+    block_markdown,
+    block_view,
+    hexint,
+    transaction_view,
+)
 
 __all__ = ["DEFAULT_NETWORKS", "ExplorerApp"]  # DEFAULT_NETWORKS: see explorerlab.chains
 ADAPTERS = {EVM: EvmAdapter, BITCOIN: BitcoinAdapter, SOLANA: SolanaAdapter}
@@ -221,7 +228,27 @@ class ExplorerApp:
             return 200, self.network_payload(chain)
         action = parts[1]
         if action == "block" and len(parts) == 3:
-            return 200, block_view(self.adapter(chain), _block_id(parts[2]))
+            # Checked before the node is asked: a format this route cannot
+            # answer in is bad input, not a reason to spend an RPC call.
+            answer_format = (query.get("format", ["json"])[0] or "json").lower()
+            if answer_format not in {"json", "markdown"}:
+                raise ApiError(
+                    400,
+                    f"format must be json or markdown, not {answer_format!r}",
+                    "invalid",
+                )
+            payload = block_view(self.adapter(chain), _block_id(parts[2]))
+            if answer_format == "markdown":
+                # The HTTP layer JSON-encodes every payload that is not a
+                # file, so the Markdown travels in its own field rather than
+                # as a raw text body it cannot label text/markdown.
+                return 200, {
+                    "view": "block",
+                    "chain": chain,
+                    "format": "markdown",
+                    "markdown": block_markdown(payload),
+                }
+            return 200, payload
         if action == "tx" and len(parts) == 3:
             return 200, transaction_view(self.adapter(chain), parts[2])
         if action == "address" and len(parts) == 3:

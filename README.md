@@ -18,7 +18,7 @@ No explorer API · no hosted indexer · no telemetry · no keys · no transactio
 <!-- figures:stats -->
 | chains | hosts refused by name | keys held | Python tests | front-end tests |
 | :---: | :---: | :---: | :---: | :---: |
-| **11** | **44** (17 explorers, 27 hosted RPC) | **0** | **131** (65 end to end) | **10** |
+| **11** | **44** (17 explorers, 27 hosted RPC) | **0** | **133** (65 end to end) | **10** |
 <!-- /figures:stats -->
 
 ```console
@@ -267,6 +267,23 @@ answer is not a comparison. `call` is one of `blockNumber`, `block`, `balance`,
 not 64 hex digits) is refused with a 400 before any node is asked. Quorum is
 read-only by construction: the allowlist in chainlab refuses
 `eth_sendRawTransaction` and friends before a socket opens.
+
+</details>
+
+<details>
+<summary><b>A block as Markdown, by hand</b></summary>
+
+Add `?format=markdown` to a block route and the answer carries the same fields
+the block page shows — height, hash, parent, time, transactions, gas and fee
+where the chain has them, and the source endpoint — as Markdown in its
+`markdown` field, ready to paste into a review or an issue:
+
+```console
+$ curl 'http://127.0.0.1:8090/api/network/ethereum/block/3?format=markdown'
+```
+
+`format=json` (or no `format` at all) is the payload the page itself reads;
+any other format is refused with a 400 before a node is asked.
 
 </details>
 
