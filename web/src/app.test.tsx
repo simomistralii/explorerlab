@@ -4,6 +4,7 @@ import { SourceLine } from "./components";
 import { BlockPage } from "./pages/Block";
 import { AddressPage } from "./pages/Address";
 import { QuorumPanel } from "./QuorumPanel";
+import { Search } from "./App";
 import { parseRoute, routeHash } from "./router";
 import { formatTime, groupDigits, shortHash } from "./format";
 import type { BlockView, QuorumPayload, AddressView, Source } from "./types";
@@ -212,5 +213,22 @@ describe("quorum panel", () => {
     await waitFor(() => expect(screen.getByText(/The endpoints disagree/)).toBeTruthy());
     expect(screen.getByText("aaa")).toBeTruthy();
     expect(screen.getByText("bbb")).toBeTruthy();
+  });
+});
+
+describe("keyboard-first search", () => {
+  it("pressing / focuses the input, Esc clears it, and / types while focused", async () => {
+    render(<Search networks={null} defaultChain="ethereum" />);
+    const { fireEvent } = await import("@testing-library/dom");
+    const box = screen.getByLabelText("search") as HTMLInputElement;
+    expect(document.activeElement).not.toBe(box);
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(document.activeElement).toBe(box);
+    fireEvent.change(box, { target: { value: "0xabc" } });
+    // While typing in the box, "/" is text, not a shortcut.
+    fireEvent.keyDown(box, { key: "/" });
+    expect(document.activeElement).toBe(box);
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(box.value).toBe("");
   });
 });

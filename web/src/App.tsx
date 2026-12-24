@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, api, searchPath } from "./api";
 import { useResource } from "./hooks";
 import { parseRoute, navigate, routeHash } from "./router";
@@ -10,7 +10,7 @@ import { AddressPage } from "./pages/Address";
 import { ConfigPage } from "./pages/Config";
 import type { NetworksPayload, SearchPayload } from "./types";
 
-function Search({
+export function Search({
   networks,
   defaultChain,
 }: {
@@ -21,6 +21,33 @@ function Search({
   const [chain, setChain] = useState(defaultChain ?? networks?.networks[0]?.chain ?? "ethereum");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  // Keyboard-first: "/" focuses the box from anywhere that is not already a
+  // text field, Esc clears it. Enter already submits the form and opens the
+  // result, as before.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setQuery("");
+        setError(null);
+        return;
+      }
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        target?.isContentEditable;
+      if (typing) return;
+      event.preventDefault();
+      input.current?.focus();
+      input.current?.select();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     if (defaultChain) setChain(defaultChain);
@@ -54,10 +81,12 @@ function Search({
         ))}
       </select>
       <input
+        ref={input}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="block height, hash, address, or a name"
+        placeholder="block height, hash, address, or a name  ( / )"
         aria-label="search"
+        aria-keyshortcuts="/"
       />
       <button type="submit" disabled={busy}>
         {busy ? "looking…" : "look up"}

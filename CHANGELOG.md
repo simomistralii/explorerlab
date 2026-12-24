@@ -1,3 +1,11 @@
+## Unreleased
+
+### Added
+
+- Keyboard-first search: `/` focuses the search box from anywhere that is
+  not already a text field, `Esc` clears it, and Enter opens the result as
+  before.
+
 ## 0.2.1 (2026-12-21)
 
 Documentation only: 0.2.0's PyPI page carried the pre-release README, which

@@ -10,7 +10,7 @@
 <rect width="1200" height="440" rx="18" fill="url(#t-bg)"/>
 <rect width="1200" height="440" rx="18" fill="url(#t-grid)" opacity="0.55"/>
 <rect x="1" y="1" width="1198" height="438" rx="17" fill="none" stroke="url(#t-edge)" stroke-opacity="0.55"/>
-<text x="40" y="46" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="400" fill="#22d3ee" text-anchor="start">// 141 tests: 131 Python, 10 front end</text>
+<text x="40" y="46" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="400" fill="#22d3ee" text-anchor="start">// 142 tests: 131 Python, 11 front end</text>
 <text x="40" y="72" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#8b9bb4" text-anchor="start">collected by pytest and vitest when this figure was drawn</text>
 <text x="314" y="115" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="end">test_e2e.py</text>
 <rect class="bar" style="animation-delay:0.00s" x="330" y="100" width="750.0" height="22" rx="6" fill="#22d3ee" fill-opacity="0.85"/>
@@ -34,6 +34,6 @@
 <rect class="bar" style="animation-delay:0.48s" x="330" y="328" width="46.2" height="22" rx="6" fill="#a78bfa" fill-opacity="0.85"/>
 <text x="386.154" y="344" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#a78bfa" text-anchor="start">4</text>
 <text x="314" y="381" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="end">web/src/*.test.tsx (vitest)</text>
-<rect class="bar" style="animation-delay:0.56s" x="330" y="366" width="115.4" height="22" rx="6" fill="#f472b6" fill-opacity="0.85"/>
-<text x="455.385" y="382" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#f472b6" text-anchor="start">10</text>
+<rect class="bar" style="animation-delay:0.56s" x="330" y="366" width="126.9" height="22" rx="6" fill="#f472b6" fill-opacity="0.85"/>
+<text x="466.923" y="382" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#f472b6" text-anchor="start">11</text>
 </svg>
