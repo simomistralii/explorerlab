@@ -663,6 +663,17 @@ main {
   padding: 0 16px 14px;
 }
 
+.quorum-history {
+  padding-top: 12px;
+}
+
+.quorum-history ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+
 .quorum-verdict {
   display: flex;
   gap: 12px;

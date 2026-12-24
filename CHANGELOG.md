@@ -1,3 +1,12 @@
+## Unreleased
+
+### Added
+
+- Quorum history: the last 20 comparisons per chain are kept in memory and
+  returned as `history` (newest first) with the endpoints that disagreed or
+  did not answer; the quorum panel shows them as a timeline. A restart
+  forgets them.
+
 ## 0.2.1 (2026-12-21)
 
 Documentation only: 0.2.0's PyPI page carried the pre-release README, which

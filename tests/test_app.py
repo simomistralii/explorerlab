@@ -226,6 +226,35 @@ def test_quorum_agrees_and_disagrees_between_two_real_sockets(tmp_path: Path) ->
         assert payload["summaries"][1]["summary"] == 6
 
 
+def test_quorum_history_keeps_the_last_comparisons_and_names_who_disagreed(
+    tmp_path: Path,
+) -> None:
+    calls = [{"method": "eth_blockNumber", "params": [], "result": "0x5"}]
+    with FakeNode(calls) as first, FakeNode(calls, answer="0x6") as second:
+        path = _config(tmp_path, {"ethereum": {"endpoints": [first.url, second.url]}})
+        app = ExplorerApp(config_path=path)
+        _, payload = app.handle(
+            "GET", "/api/network/ethereum/quorum", {"call": ["blockNumber"]}
+        )
+        assert len(payload["history"]) == 1
+        entry = payload["history"][0]
+        assert entry["agree"] is False
+        # One against one: no majority, so both endpoints are named.
+        assert sorted(entry["disagreed"]) == sorted(
+            summary["endpoint"] for summary in payload["summaries"]
+        )
+        assert entry["failed"] == []
+        assert set(entry["digests"]) == {s["endpoint"] for s in payload["summaries"]}
+
+        for _ in range(25):
+            _, payload = app.handle(
+                "GET", "/api/network/ethereum/quorum", {"call": ["blockNumber"]}
+            )
+        # Bounded: only the last 20 comparisons are kept, newest first.
+        assert len(payload["history"]) == 20
+        assert payload["history"][0]["at"] >= payload["history"][-1]["at"]
+
+
 def test_quorum_needs_two_endpoints(tmp_path: Path) -> None:
     path = _config(tmp_path, {"ethereum": {"endpoint": "http://127.0.0.1:8545"}})
     app = ExplorerApp(config_path=path, adapters={"ethereum": StatusStub("ethereum", 5)})

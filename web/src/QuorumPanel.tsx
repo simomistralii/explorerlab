@@ -118,6 +118,43 @@ export function QuorumPanel({ chain, endpoints }: { chain: string; endpoints: st
               ))}
             </tbody>
           </table>
+          {result.history.length > 0 ? (
+            <div className="quorum-history">
+              <h3>history</h3>
+              <p className="muted">
+                The last {result.history.length} comparison{result.history.length === 1 ? "" : "s"} for{" "}
+                {chain}, kept in memory only — a restart forgets them.
+              </p>
+              <ul>
+                {result.history.map((entry, index) => (
+                  <li key={`${entry.at}-${index}`}>
+                    <span className="mono muted">{new Date(entry.at * 1000).toLocaleTimeString()}</span>{" "}
+                    <span className="mono">
+                      {entry.call}
+                      {entry.value ? ` ${entry.value}` : ""}
+                    </span>{" "}
+                    {entry.agree === true ? (
+                      <span>all {entry.answered} agreed</span>
+                    ) : entry.agree === false ? (
+                      <span>
+                        disagreed: <span className="mono">{entry.disagreed.join(", ")}</span>
+                      </span>
+                    ) : (
+                      <span>
+                        only {entry.answered} of {entry.participants} answered
+                      </span>
+                    )}
+                    {entry.failed.length > 0 ? (
+                      <span className="muted">
+                        {" "}
+                        · no answer from <span className="mono">{entry.failed.join(", ")}</span>
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

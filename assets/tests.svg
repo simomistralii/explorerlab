@@ -10,14 +10,14 @@
 <rect width="1200" height="440" rx="18" fill="url(#t-bg)"/>
 <rect width="1200" height="440" rx="18" fill="url(#t-grid)" opacity="0.55"/>
 <rect x="1" y="1" width="1198" height="438" rx="17" fill="none" stroke="url(#t-edge)" stroke-opacity="0.55"/>
-<text x="40" y="46" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="400" fill="#22d3ee" text-anchor="start">// 141 tests: 131 Python, 10 front end</text>
+<text x="40" y="46" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="15" font-weight="400" fill="#22d3ee" text-anchor="start">// 142 tests: 132 Python, 10 front end</text>
 <text x="40" y="72" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" font-weight="400" fill="#8b9bb4" text-anchor="start">collected by pytest and vitest when this figure was drawn</text>
 <text x="314" y="115" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="end">test_e2e.py</text>
 <rect class="bar" style="animation-delay:0.00s" x="330" y="100" width="750.0" height="22" rx="6" fill="#22d3ee" fill-opacity="0.85"/>
 <text x="1090" y="116" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#22d3ee" text-anchor="start">65</text>
 <text x="314" y="153" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="end">test_app.py</text>
-<rect class="bar" style="animation-delay:0.08s" x="330" y="138" width="230.8" height="22" rx="6" fill="#a78bfa" fill-opacity="0.85"/>
-<text x="570.769" y="154" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#a78bfa" text-anchor="start">20</text>
+<rect class="bar" style="animation-delay:0.08s" x="330" y="138" width="242.3" height="22" rx="6" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="582.308" y="154" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#a78bfa" text-anchor="start">21</text>
 <text x="314" y="191" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#e6edf7" text-anchor="end">test_views.py</text>
 <rect class="bar" style="animation-delay:0.16s" x="330" y="176" width="196.2" height="22" rx="6" fill="#a78bfa" fill-opacity="0.85"/>
 <text x="536.154" y="192" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="400" fill="#a78bfa" text-anchor="start">17</text>

@@ -18,7 +18,7 @@ No explorer API · no hosted indexer · no telemetry · no keys · no transactio
 <!-- figures:stats -->
 | chains | hosts refused by name | keys held | Python tests | front-end tests |
 | :---: | :---: | :---: | :---: | :---: |
-| **11** | **44** (17 explorers, 27 hosted RPC) | **0** | **131** (65 end to end) | **10** |
+| **11** | **44** (17 explorers, 27 hosted RPC) | **0** | **132** (65 end to end) | **10** |
 <!-- /figures:stats -->
 
 ```console
@@ -153,7 +153,8 @@ ENS resolves through `eth_call` against the registry
 says so plainly when the node has no registry (a devnet has none).
 
 **Quorum.** The same read-only question to every endpoint of an EVM chain, side by
-side: see *The quorum API, by hand* below.
+side, with the last 20 comparisons per chain kept in memory as a timeline of
+when an endpoint disagreed: see *The quorum API, by hand* below.
 
 </details>
 
@@ -264,7 +265,11 @@ $ curl 'http://127.0.0.1:8090/api/network/bnb/quorum?call=block&value=3'
 `false` when they split, and `null` when fewer than two answered, because one
 answer is not a comparison. `call` is one of `blockNumber`, `block`, `balance`,
 `code` and `tx`; a malformed value (an address that is not one, a hash that is
-not 64 hex digits) is refused with a 400 before any node is asked. Quorum is
+not 64 hex digits) is refused with a 400 before any node is asked. Each answer
+also carries `history`: the last 20 comparisons for that chain, newest first,
+each naming the endpoints that disagreed (outside the largest answer group, or
+every endpoint that answered when groups tie) and the ones that did not answer.
+It lives in memory only, so a restart forgets it. Quorum is
 read-only by construction: the allowlist in chainlab refuses
 `eth_sendRawTransaction` and friends before a socket opens.
 

@@ -18,6 +18,7 @@ import os
 import threading
 import time
 import urllib.parse
+from collections import deque
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -50,6 +51,7 @@ from explorerlab.views import NotFound, address_view, block_view, hexint, transa
 __all__ = ["DEFAULT_NETWORKS", "ExplorerApp"]  # DEFAULT_NETWORKS: see explorerlab.chains
 ADAPTERS = {EVM: EvmAdapter, BITCOIN: BitcoinAdapter, SOLANA: SolanaAdapter}
 STATUS_TTL_SECONDS = 5.0
+QUORUM_HISTORY_LIMIT = 20
 
 
 class ApiError(Exception):
@@ -102,6 +104,7 @@ class ExplorerApp:
         self._networks = self._read_networks()
         self._lock = threading.Lock()
         self._status: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._quorum_history: dict[str, deque[dict[str, Any]]] = {}
 
     # -- resources --------------------------------------------------------
     def _read_networks(self) -> list[str]:
@@ -413,7 +416,57 @@ class ExplorerApp:
             }
             for answer in result.answers
         ]
+        payload["history"] = self._record_quorum(chain, call, value, payload)
         return payload
+
+    def _record_quorum(
+        self, chain: str, call: str, value: str, payload: Mapping[str, Any]
+    ) -> list[dict[str, Any]]:
+        """Keep the last comparisons for a chain, newest first.
+
+        In memory only: a restart forgets them, which the panel says plainly.
+        ``disagreed`` names the endpoints outside the largest answer group;
+        when groups tie for largest there is no majority to disagree with, so
+        every endpoint that answered is named.
+        """
+        groups: Mapping[str, Sequence[str]] = payload.get("groups") or {}
+        disagreed: list[str] = []
+        if payload.get("agree") is False and groups:
+            largest = max(len(endpoints) for endpoints in groups.values())
+            leaders = [eps for eps in groups.values() if len(eps) == largest]
+            if len(leaders) == 1:
+                disagreed = [
+                    endpoint
+                    for endpoints in groups.values()
+                    if endpoints is not leaders[0]
+                    for endpoint in endpoints
+                ]
+            else:
+                disagreed = [endpoint for endpoints in groups.values() for endpoint in endpoints]
+        entry = {
+            "at": time.time(),
+            "call": call,
+            "value": value,
+            "agree": payload.get("agree"),
+            "answered": payload.get("answered"),
+            "participants": payload.get("participants"),
+            "disagreed": disagreed,
+            "failed": [
+                summary["endpoint"]
+                for summary in payload.get("summaries", [])
+                if not summary.get("ok")
+            ],
+            "digests": {
+                summary["endpoint"]: summary.get("digest")
+                for summary in payload.get("summaries", [])
+            },
+        }
+        with self._lock:
+            history = self._quorum_history.setdefault(
+                chain, deque(maxlen=QUORUM_HISTORY_LIMIT)
+            )
+            history.append(entry)
+            return list(reversed(history))
 
     def config_payload(self) -> dict[str, Any]:
         chains = []
@@ -489,6 +542,7 @@ class ExplorerApp:
                 adapter.close()
             self._adapters.clear()
             self._status.clear()
+            self._quorum_history.clear()
 
 
 def _build_adapter(spec: Any, client: FallbackClient) -> ChainAdapter:

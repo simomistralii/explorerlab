@@ -186,6 +186,30 @@ describe("quorum panel", () => {
       agree: false,
       groups: { aaa: ["127.0.0.1:8546"], bbb: ["127.0.0.1:8545"] },
       answers: [],
+      history: [
+        {
+          at: 1760000000,
+          call: "block",
+          value: "3",
+          agree: false,
+          answered: 2,
+          participants: 2,
+          disagreed: ["127.0.0.1:8546", "127.0.0.1:8545"],
+          failed: [],
+          digests: { "127.0.0.1:8546": "aaa", "127.0.0.1:8545": "bbb" },
+        },
+        {
+          at: 1759999900,
+          call: "blockNumber",
+          value: "",
+          agree: true,
+          answered: 2,
+          participants: 2,
+          disagreed: [],
+          failed: [],
+          digests: { "127.0.0.1:8546": "ccc", "127.0.0.1:8545": "ccc" },
+        },
+      ],
       summaries: [
         {
           endpoint: "127.0.0.1:8546",
@@ -210,6 +234,8 @@ describe("quorum panel", () => {
     const { fireEvent } = await import("@testing-library/dom");
     fireEvent.click(screen.getByRole("button", { name: /ask 2 endpoints/i }));
     await waitFor(() => expect(screen.getByText(/The endpoints disagree/)).toBeTruthy());
+    expect(screen.getByText(/disagreed:/)).toBeTruthy();
+    expect(screen.getByText(/all 2 agreed/)).toBeTruthy();
     expect(screen.getByText("aaa")).toBeTruthy();
     expect(screen.getByText("bbb")).toBeTruthy();
   });
