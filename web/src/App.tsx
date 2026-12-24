@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, api, searchPath } from "./api";
 import { useResource } from "./hooks";
-import { parseRoute, navigate, routeHash } from "./router";
+import { parseRoute, navigate, rememberNetwork, routeHash, storedNetwork } from "./router";
 import { Home } from "./pages/Home";
 import { NetworkPage } from "./pages/Network";
 import { BlockPage } from "./pages/Block";
@@ -83,6 +83,16 @@ export function App() {
   }, [networks]);
 
   const activeChain = "chain" in route ? route.chain : null;
+
+  useEffect(() => {
+    if (activeChain) rememberNetwork(activeChain);
+  }, [activeChain]);
+
+  useEffect(() => {
+    if (route.name !== "home" || !networks.data) return;
+    const chain = storedNetwork(networks.data.networks.map((network) => network.chain));
+    if (chain) navigate({ name: "network", chain });
+  }, [route.name, networks.data]);
 
   return (
     <div className="app">

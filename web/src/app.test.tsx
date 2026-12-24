@@ -4,7 +4,7 @@ import { SourceLine } from "./components";
 import { BlockPage } from "./pages/Block";
 import { AddressPage } from "./pages/Address";
 import { QuorumPanel } from "./QuorumPanel";
-import { parseRoute, routeHash } from "./router";
+import { LAST_NETWORK_KEY, parseRoute, rememberNetwork, routeHash, storedNetwork } from "./router";
 import { formatTime, groupDigits, shortHash } from "./format";
 import type { BlockView, QuorumPayload, AddressView, Source } from "./types";
 
@@ -45,6 +45,15 @@ describe("router", () => {
     for (const route of routes) {
       expect(parseRoute(routeHash(route))).toEqual(route);
     }
+  });
+
+  it("remembers the last network and clears one the config no longer lists", () => {
+    window.localStorage.clear();
+    rememberNetwork("bitcoin");
+    expect(window.localStorage.getItem(LAST_NETWORK_KEY)).toBe("bitcoin");
+    expect(storedNetwork(["ethereum", "bitcoin"])).toBe("bitcoin");
+    expect(storedNetwork(["ethereum"])).toBeNull();
+    expect(window.localStorage.getItem(LAST_NETWORK_KEY)).toBeNull();
   });
 });
 

@@ -41,3 +41,22 @@ export function routeHash(route: Route): string {
 export function navigate(route: Route): void {
   window.location.hash = routeHash(route);
 }
+
+export const LAST_NETWORK_KEY = "explorerlab:last-network";
+
+type NetworkStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+export function rememberNetwork(chain: string, storage: NetworkStorage = window.localStorage): void {
+  storage.setItem(LAST_NETWORK_KEY, chain);
+}
+
+export function storedNetwork(
+  chains: readonly string[],
+  storage: NetworkStorage = window.localStorage,
+): string | null {
+  const chain = storage.getItem(LAST_NETWORK_KEY);
+  if (!chain) return null;
+  if (chains.includes(chain)) return chain;
+  storage.removeItem(LAST_NETWORK_KEY);
+  return null;
+}
