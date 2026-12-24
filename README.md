@@ -18,7 +18,7 @@ No explorer API · no hosted indexer · no telemetry · no keys · no transactio
 <!-- figures:stats -->
 | chains | hosts refused by name | keys held | Python tests | front-end tests |
 | :---: | :---: | :---: | :---: | :---: |
-| **11** | **44** (17 explorers, 27 hosted RPC) | **0** | **131** (65 end to end) | **10** |
+| **11** | **44** (17 explorers, 27 hosted RPC) | **0** | **135** (65 end to end) | **10** |
 <!-- /figures:stats -->
 
 ```console
@@ -78,6 +78,11 @@ cd explorerlab && pip install -e . && cd web && npm ci && npm run build && cd ..
 ```
 
 `python -m explorerlab` works as well as the `explorerlab` command.
+`explorerlab serve --print-url` keeps the usual startup lines and adds one
+more once the server is bound: the exact URL of the current block on the
+first network that answers (for example
+`http://127.0.0.1:8090/#/ethereum/block/12345`), for scripts. If no network
+answers, it says so on stderr instead of inventing a height.
 
 Two nodes is all you need to see the interesting part:
 

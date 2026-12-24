@@ -10,7 +10,9 @@ hardened server in the family rather than two that drift apart.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from pathlib import Path
+from typing import cast
 
 from chainlab.api.server import ApiServer, make_server
 
@@ -59,10 +61,15 @@ def serve(
     port: int = 8090,
     *,
     web_root: str | Path | None = None,
+    on_ready: Callable[[tuple[str, int]], None] | None = None,
 ) -> None:
+    # build() binds the socket, so on_ready runs with the address actually
+    # bound (the port the OS picked, when port=0), before serving starts.
     server = build(app, host, port, web_root=web_root)
-    print(f"explorerlab on http://{host}:{port}  (Ctrl-C to stop)")
-    print("read-only: this process holds no keys and sends no transactions")
+    print(f"explorerlab on http://{host}:{port}  (Ctrl-C to stop)", flush=True)
+    print("read-only: this process holds no keys and sends no transactions", flush=True)
+    if on_ready is not None:
+        on_ready(cast("tuple[str, int]", server.server_address))
     try:
         server.serve_forever()
     except KeyboardInterrupt:
