@@ -110,6 +110,16 @@ describe("block page", () => {
           min: null,
           max: null,
           note: "average over every transaction receipt in the block",
+          second: {
+            samples: 1,
+            average: "163386000000000",
+            average_gwei: "163 386.000",
+            base_fee: "1000000000",
+            median_priority_fee: "2000000000",
+            note: "every transaction priced from the full block",
+          },
+          agree: false,
+          comparison: "the two fee averages disagree by more than 1% and neither is picked",
         },
         extra: { logs_bloom_bytes: 256 },
       },
@@ -119,7 +129,10 @@ describe("block page", () => {
     render(<BlockPage chain="ethereum" id="3" />);
     await waitFor(() => expect(screen.getByText("#3")).toBeTruthy());
     expect(screen.getByText("12.252 gwei")).toBeTruthy();
-    expect(screen.getByText("average over every transaction receipt in the block")).toBeTruthy();
+    expect(screen.getByText(/average over every transaction receipt in the block/)).toBeTruthy();
+    expect(screen.getByText("average fee (second source)")).toBeTruthy();
+    expect(screen.getByText("163 386.000 gwei")).toBeTruthy();
+    expect(screen.getByText(/neither is picked/)).toBeTruthy();
     expect(screen.getByText(/answered by/)).toBeTruthy();
   });
 });

@@ -1,3 +1,13 @@
+## Unreleased
+
+### Added
+
+- A second source for the EVM block average fee: every transaction priced
+  from the full block plus `eth_feeHistory`, shown next to the receipt-sample
+  average when the two disagree by more than 1%, with a line saying which is
+  which. When the node will not answer the second source, the page says only
+  one number is shown and why.
+
 ## 0.2.1 (2026-12-21)
 
 Documentation only: 0.2.0's PyPI page carried the pre-release README, which
