@@ -13,8 +13,10 @@ does that in the working tree and leaves the commit to you:
   4. ``python tools/figures.py``: every generated figure and README block
 
 It then runs ``python tools/figures.py --check`` and exits 1 if anything is still
-stale, and checks that pyproject, the package and the first CHANGELOG heading
-agree. It does not commit, tag or publish anything.
+stale, runs the test suite when pytest is installed (a test that hardcodes the old
+version number fails there, which is the point), and checks that pyproject, the
+package and the first CHANGELOG heading agree. It does not commit, tag or publish
+anything.
 
 Exit status: 0 when the tree is ready to commit, 1 when a check failed, 2 when the
 arguments are wrong.
@@ -133,6 +135,11 @@ def main(argv: list[str]) -> int:
         return fail("tools/figures.py failed; the figures were not regenerated")
     if run(["tools/figures.py", "--check"]) != 0:
         return fail("tools/figures.py --check still reports stale output; the tree is not ready to commit")
+    if run(["-c", "import pytest"]) == 0:
+        if run(["-m", "pytest", "-q"]) != 0:
+            return fail("the test suite fails at this version; fix it before you commit")
+    else:
+        print("bump: pytest is not installed here, so the tests were not run: run them before you commit")
     declared, package_found, heading = declared_version(), package_version(package), first_heading()
     if (declared, package_found, heading) != (version, version, version):
         return fail(f"pyproject, package and CHANGELOG disagree: {declared}, {package_found}, {heading}")
