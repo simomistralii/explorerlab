@@ -1,0 +1,52 @@
+{
+  "chains": {
+    "bitcoin": {
+      "endpoints": [
+        "http://127.0.0.1:8332"
+      ],
+      "uol_chain": "btc-regtest",
+      "uol_node": "btc"
+    },
+    "bnb": {
+      "endpoints": [
+        "http://127.0.0.1:8547"
+      ],
+      "uol_chain": "bnb-testnet",
+      "uol_node": "bnb"
+    },
+    "ethereum": {
+      "endpoints": [
+        "http://127.0.0.1:8545",
+        "http://127.0.0.1:8546"
+      ],
+      "uol_chain": "eth-devnet",
+      "uol_node": "eth"
+    },
+    "polygon": {
+      "endpoints": [
+        "http://127.0.0.1:8548"
+      ],
+      "uol_chain": "polygon-amoy",
+      "uol_node": "polygon"
+    },
+    "solana": {
+      "endpoints": [
+        "http://127.0.0.1:8899"
+      ],
+      "uol_chain": "sol-devnet",
+      "uol_node": "sol"
+    }
+  },
+  "generated_by": {
+    "program": "wallet.en.uol",
+    "sha256": "4c74d8c1fcc597f328566751431df453b27d2fd6a620178859337651f7b0a837",
+    "tool": "uol explorer"
+  },
+  "networks": [
+    "bitcoin",
+    "ethereum",
+    "bnb",
+    "polygon",
+    "solana"
+  ]
+}

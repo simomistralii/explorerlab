@@ -1,3 +1,15 @@
+## Unreleased
+
+### Added
+
+- A config file written by UOL. `uol explorer program.uol --out explorerlab.json`
+  turns the nodes a UOL program declares into this file, so the explorer reads
+  exactly the chains and nodes that program trusts. The file says which
+  program wrote it (`generated_by`: the tool, the file name and its SHA-256);
+  `/api/config` shows that, and marks it `edited` once an endpoint is changed
+  from the page. Nothing else changes: the file holds no credential, and the
+  explorer still holds no key.
+
 ## 0.2.1 (2026-12-21)
 
 Documentation only: 0.2.0's PyPI page carried the pre-release README, which
