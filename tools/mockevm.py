@@ -165,6 +165,16 @@ class Chain:
         number = int(str(tag), 16)
         return self.blocks[number] if 0 <= number < len(self.blocks) else None
 
+    def _maybe_full(
+        self, block: dict[str, Any] | None, params: list[Any]
+    ) -> dict[str, Any] | None:
+        if block is None or len(params) < 2 or not params[1]:
+            return block
+        return {
+            **block,
+            "transactions": [self.transactions[txid] for txid in block["transactions"]],
+        }
+
     def answer(self, method: str, params: list[Any]) -> Any:
         if method == "web3_clientVersion":
             return "explorerlab-mockevm/0.1 (synthetic data, not a node)"
@@ -177,10 +187,26 @@ class Chain:
         if method == "eth_gasPrice":
             return hex(BASE_FEE)
         if method == "eth_getBlockByNumber":
-            return self.block_by_tag(params[0])
+            return self._maybe_full(self.block_by_tag(params[0]), params)
         if method == "eth_getBlockByHash":
             wanted = str(params[0]).lower()
-            return next((block for block in self.blocks if block["hash"] == wanted), None)
+            block = next((b for b in self.blocks if b["hash"] == wanted), None)
+            return self._maybe_full(block, params)
+        if method == "eth_feeHistory":
+            block = self.block_by_tag(params[1]) if len(params) > 1 else self.blocks[-1]
+            if block is None:
+                return None
+            prices = [
+                int(self.transactions[txid]["gasPrice"], 16)
+                for txid in block["transactions"]
+            ]
+            reward = max(0, (sorted(prices)[len(prices) // 2] - BASE_FEE)) if prices else 0
+            return {
+                "oldestBlock": block["number"],
+                "baseFeePerGas": [hex(BASE_FEE), hex(BASE_FEE)],
+                "gasUsedRatio": [0.5],
+                "reward": [[hex(reward)]],
+            }
         if method == "eth_getTransactionByHash":
             return self.transactions.get(str(params[0]).lower())
         if method == "eth_getTransactionReceipt":

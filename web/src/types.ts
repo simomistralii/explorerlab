@@ -68,10 +68,20 @@ export type BlockBody = {
   fee?: {
     samples: number;
     average: string | null;
-    average_gwei: string | null;
+    average_gwei?: string | null;
     min: string | null;
     max: string | null;
     note: string;
+    second?: {
+      samples: number;
+      average: string;
+      average_gwei: string | null;
+      base_fee: string | null;
+      median_priority_fee: string | null;
+      note: string;
+    } | null;
+    agree?: boolean | null;
+    comparison?: string;
   };
   miner?: string | null;
   difficulty?: number | null;
