@@ -2,9 +2,10 @@
 
 ### Added
 
-- `GET /api/network/<chain>/block/<id>?format=markdown` answers with the
-  block page's fields as Markdown in a `markdown` field, for pasting into a
-  review or an issue. An unknown `format` is a 400 before any node is asked.
+- Quorum history: the last 20 comparisons per chain are kept in memory and
+  returned as `history` (newest first) with the endpoints that disagreed or
+  did not answer; the quorum panel shows them as a timeline. A restart
+  forgets them.
 
 ## 0.2.1 (2026-12-21)
 
