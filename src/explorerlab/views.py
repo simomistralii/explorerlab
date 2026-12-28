@@ -16,6 +16,7 @@ from __future__ import annotations
 import base64
 import binascii
 import re
+from datetime import datetime, timezone
 from typing import Any
 
 from chainlab.adapters.base import ChainAdapter
@@ -43,6 +44,9 @@ METHOD_NOT_FOUND = -32601
 #: How far back from the tip to look for a slot that has a block: a leader can
 #: skip its slot, and then getBlock answers null for it.
 SOLANA_SKIPPED_SLOT_LOOKBACK = 32
+#: The second fee source reads every transaction in the block, so it stops at
+#: a size a page should not pull down just to cross-check an average.
+FEE_SECOND_SOURCE_MAX_TXS = 1000
 
 
 _RPC_CODE = re.compile(r"\(code (-?\d+)\)\s*$")
@@ -239,7 +243,9 @@ def _evm_block(adapter: ChainAdapter, source: Source, identifier: int | str) -> 
             # An empty block used 0% of its gas: that is an answer, not a gap.
             "utilization": round(gas_used / gas_limit, 4) if gas_used is not None and gas_limit else None,
         },
-        "fee": {**_fee_summary(fees), "note": _fee_note(len(fees), len(sample), len(txids))},
+        "fee": _fee_with_second_source(
+            source, payload, fees, sampled=len(sample), total=len(txids), gas_used=gas_used
+        ),
         "miner": payload.get("miner"),
         "difficulty": hexint(payload.get("difficulty")),
         "extra": {
@@ -249,6 +255,117 @@ def _evm_block(adapter: ChainAdapter, source: Source, identifier: int | str) -> 
         },
     }
 
+
+def _fee_with_second_source(
+    source: Source,
+    payload: dict[str, Any],
+    fees: list[int],
+    *,
+    sampled: int,
+    total: int,
+    gas_used: int | None,
+) -> dict[str, Any]:
+    """The receipt-sample average, cross-checked a second way.
+
+    The second number prices every transaction in the block from the full
+    transaction objects (a legacy ``gasPrice``, or a type-2 cap resolved
+    against the base fee ``eth_feeHistory`` reports for the block) and
+    multiplies the mean price by the block's mean gas per transaction. It
+    needs no receipts, but it is an estimate: it assumes every transaction
+    used the average gas. When the two disagree by more than 1% both are
+    shown and neither is picked; ``comparison`` says which is which.
+    """
+    fee = {**_fee_summary(fees), "note": _fee_note(len(fees), sampled, total)}
+    second, why_not = _second_fee_average(source, payload, total=total, gas_used=gas_used)
+    fee["second"] = second
+    first = int(fee["average"]) if fee["average"] is not None else None
+    if second is None:
+        fee["agree"] = None
+        fee["comparison"] = (
+            f"only one fee average is shown: {why_not}, so there is no second "
+            "number to compare it with"
+        )
+        return fee
+    other = int(second["average"])
+    if first is None:
+        fee["agree"] = None
+        fee["comparison"] = (
+            "the receipt sample produced no average; the number shown is the "
+            "second source alone (full transactions plus eth_feeHistory), an estimate"
+        )
+        return fee
+    fee["agree"] = abs(first - other) * 100 <= max(first, other)
+    fee["comparison"] = (
+        "the two fee averages agree within 1%: the first is the receipt sample "
+        "above, the second prices every transaction in the block from the full "
+        "transactions plus eth_feeHistory"
+        if fee["agree"]
+        else "the two fee averages disagree by more than 1% and neither is picked: "
+        "the first is the receipt sample above (what those transactions paid), "
+        "the second prices every transaction in the block from the full "
+        "transactions plus eth_feeHistory (an estimate: it assumes every "
+        "transaction used the block's average gas)"
+    )
+    return fee
+
+
+def _second_fee_average(
+    source: Source, payload: dict[str, Any], *, total: int, gas_used: int | None
+) -> tuple[dict[str, Any] | None, str]:
+    if total == 0:
+        return None, "the block has no transactions"
+    if total > FEE_SECOND_SOURCE_MAX_TXS:
+        return None, (
+            f"the block has {total} transactions, more than the "
+            f"{FEE_SECOND_SOURCE_MAX_TXS} the second source will read in full"
+        )
+    height = hexint(payload.get("number"))
+    if height is None or gas_used is None:
+        return None, "the block has no height or gas total yet (a pending block)"
+    try:
+        history = source.call("eth_feeHistory", hex(1), hex(height), [50])
+        full = source.call("eth_getBlockByNumber", hex(height), True)
+    except Exception:  # noqa: BLE001 - a cross-check is not worth failing a block
+        return None, "the node did not answer eth_feeHistory or the full block"
+    base_fee = None
+    reward = None
+    if isinstance(history, dict):
+        base_fees = history.get("baseFeePerGas") or []
+        base_fee = hexint(base_fees[0]) if base_fees else None
+        rewards = history.get("reward") or []
+        if rewards and isinstance(rewards[0], list) and rewards[0]:
+            reward = hexint(rewards[0][0])
+    if base_fee is None:
+        base_fee = hexint(payload.get("baseFeePerGas"))
+    transactions = (full or {}).get("transactions") if isinstance(full, dict) else None
+    if not isinstance(transactions, list) or not transactions:
+        return None, "the node returned no full transactions for the block"
+    prices: list[int] = []
+    for transaction in transactions:
+        if not isinstance(transaction, dict):
+            continue
+        cap = hexint(transaction.get("maxFeePerGas"))
+        if cap is not None:
+            priority = hexint(transaction.get("maxPriorityFeePerGas")) or 0
+            prices.append(min(cap, (base_fee or 0) + priority))
+            continue
+        price = hexint(transaction.get("gasPrice"))
+        if price is not None:
+            prices.append(price)
+    if not prices:
+        return None, "no transaction in the block carries a gas price or a fee cap"
+    average = sum(prices) * gas_used // (len(prices) * total)
+    return {
+        "samples": len(prices),
+        "average": str(average),
+        "average_gwei": _gwei(average),
+        "base_fee": str(base_fee) if base_fee is not None else None,
+        "median_priority_fee": str(reward) if reward is not None else None,
+        "note": (
+            f"every transaction priced from the full block ({len(prices)} of {total}) "
+            "with the base fee from eth_feeHistory, at the block's average gas"
+        ),
+    }, ""
 
 def _fee_note(averaged: int, sampled: int, total: int) -> str:
     """Say exactly what the fee average is an average of."""
@@ -371,6 +488,87 @@ def _solana_block(adapter: ChainAdapter, source: Source, identifier: int | str) 
         "fee": {"samples": 0, "average": None, "min": None, "max": None,
                 "note": "a Solana node reports the fee per transaction, not a per-block average"},
     }
+
+
+def _markdown_cell(value: Any) -> str:
+    """One table cell: a missing value is a dash, and a pipe cannot break the row."""
+    if value is None:
+        return "—"
+    return str(value).replace("\r", " ").replace("\n", " ").replace("|", "\\|")
+
+
+def block_markdown(payload: dict[str, Any]) -> str:
+    """A block view as Markdown, with the fields the block page shows.
+
+    For pasting into a review or an issue, where the JSON payload is noise and
+    a screenshot cannot be searched. The source endpoint stays in, because a
+    pasted block that does not say which node answered is only half a citation.
+    """
+    block = payload.get("block") or {}
+    chain = payload.get("chain") or "unknown"
+    height = block.get("height")
+    title = f"# {chain} block {height}" if height is not None else f"# {chain} block"
+    timestamp = block.get("timestamp")
+    when = (
+        datetime.fromtimestamp(timestamp, tz=timezone.utc).isoformat().replace("+00:00", "Z")
+        if isinstance(timestamp, (int, float)) and not isinstance(timestamp, bool)
+        else None
+    )
+    rows: list[tuple[str, Any]] = [
+        ("height", height),
+        ("hash", block.get("hash")),
+        ("parent", block.get("parent_hash")),
+        ("time", when),
+        ("transactions", block.get("tx_count")),
+        ("size", block.get("size")),
+    ]
+    gas = block.get("gas")
+    if isinstance(gas, dict):
+        utilization = gas.get("utilization")
+        rows += [
+            ("gas used", gas.get("used")),
+            ("gas limit", gas.get("limit")),
+            (
+                "utilisation",
+                f"{utilization * 100:.1f}%" if isinstance(utilization, (int, float)) else None,
+            ),
+            (
+                "base fee",
+                f"{gas['base_fee_gwei']} gwei" if gas.get("base_fee_gwei") else gas.get("base_fee"),
+            ),
+        ]
+    fee = block.get("fee")
+    if isinstance(fee, dict):
+        rows += [
+            (
+                "average fee",
+                f"{fee['average_gwei']} gwei" if fee.get("average_gwei") else fee.get("average"),
+            ),
+            ("fee samples", fee.get("note")),
+        ]
+    extra = block.get("extra")
+    if isinstance(extra, dict):
+        rows += [
+            (key.replace("_", " "), value)
+            for key, value in extra.items()
+            if value is not None
+        ]
+    source = payload.get("source")
+    if isinstance(source, dict) and source.get("endpoint"):
+        rows.append(("source", source["endpoint"]))
+
+    lines = [title, "", "| field | value |", "| --- | --- |"]
+    lines += [f"| {_markdown_cell(label)} | {_markdown_cell(value)} |" for label, value in rows]
+    txids = list(block.get("txids") or [])
+    tx_count = block.get("tx_count")
+    lines += ["", f"## Transactions ({tx_count if tx_count is not None else len(txids)})", ""]
+    if txids:
+        lines += [f"{index}. `{txid}`" for index, txid in enumerate(txids)]
+        if isinstance(tx_count, int) and tx_count > len(txids):
+            lines += ["", f"_first {len(txids)} of {tx_count} shown_"]
+    else:
+        lines.append("No transactions in this block.")
+    return "\n".join(lines) + "\n"
 
 
 # -- transactions ---------------------------------------------------------

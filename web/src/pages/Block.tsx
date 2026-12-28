@@ -54,8 +54,14 @@ export function BlockPage({ chain, id }: { chain: string; id: string }) {
           {block.fee ? (
             <>
               <Field label="average fee">{block.fee.average_gwei ?? groupDigits(block.fee.average ?? "—")} gwei</Field>
+              {block.fee.second && block.fee.agree === false ? (
+                <Field label="average fee (second source)">
+                  {block.fee.second.average_gwei ?? groupDigits(block.fee.second.average)} gwei
+                </Field>
+              ) : null}
               <Field label="fee samples" wide>
                 {block.fee.note}
+                {block.fee.comparison ? <> — {block.fee.comparison}</> : null}
               </Field>
             </>
           ) : null}

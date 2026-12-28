@@ -66,8 +66,65 @@ def test_an_evm_block_carries_the_gas_fields_and_says_how_the_fee_was_averaged()
     assert block["fee"]["samples"] == 1
     assert block["fee"]["average"] == str(54462 * 1_000_000_000)
     assert "average over every transaction receipt" in block["fee"]["note"]
+    # No recorded eth_feeHistory/full block: one number, and the page says so.
+    assert block["fee"]["second"] is None
+    assert block["fee"]["agree"] is None
+    assert "only one fee average is shown" in block["fee"]["comparison"]
     assert view["source"]["endpoint"] == "127.0.0.1:8545"
     assert view["source"]["calls"] >= 1
+
+
+def _fee_block(price_paid: int, price_offered: int) -> dict[str, Any]:
+    """One transaction whose receipt and full-transaction prices can differ."""
+    block = {**EVM_BLOCK, "gasUsed": hex(21_000)}
+    receipt = {**EVM_RECEIPT, "gasUsed": hex(21_000), "effectiveGasPrice": hex(price_paid)}
+    full = {
+        **block,
+        "transactions": [
+            {"hash": EVM_BLOCK["transactions"][0], "gasPrice": hex(price_offered)}
+        ],
+    }
+    adapter = adapter_for(
+        "ethereum",
+        [
+            {"method": "eth_getBlockByNumber", "params": ["0x3", False], "result": block},
+            {
+                "method": "eth_getTransactionReceipt",
+                "params": [EVM_BLOCK["transactions"][0]],
+                "result": receipt,
+            },
+            {
+                "method": "eth_feeHistory",
+                "params": ["0x1", "0x3", [50]],
+                "result": {
+                    "oldestBlock": "0x3",
+                    "baseFeePerGas": [hex(1_000_000_000), hex(1_000_000_000)],
+                    "gasUsedRatio": [0.5],
+                    "reward": [[hex(2_000_000_000)]],
+                },
+            },
+            {"method": "eth_getBlockByNumber", "params": ["0x3", True], "result": full},
+        ],
+    )
+    return block_view(adapter, 3)["block"]["fee"]
+
+
+def test_the_second_fee_source_is_shown_when_it_disagrees_with_the_receipts() -> None:
+    fee = _fee_block(price_paid=1_000_000_000, price_offered=3_000_000_000)
+    assert fee["average"] == str(21_000 * 1_000_000_000)
+    assert fee["second"]["average"] == str(21_000 * 3_000_000_000)
+    assert fee["second"]["samples"] == 1
+    assert fee["second"]["median_priority_fee"] == str(2_000_000_000)
+    assert fee["agree"] is False
+    assert "neither is picked" in fee["comparison"]
+    assert "eth_feeHistory" in fee["comparison"]
+
+
+def test_the_second_fee_source_agrees_when_both_prices_match() -> None:
+    fee = _fee_block(price_paid=2_000_000_000, price_offered=2_000_000_000)
+    assert fee["second"]["average"] == fee["average"]
+    assert fee["agree"] is True
+    assert "agree within 1%" in fee["comparison"]
 
 
 def test_a_bitcoin_block_uses_getblockstats_for_the_fee_average() -> None:

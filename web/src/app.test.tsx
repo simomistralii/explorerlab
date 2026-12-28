@@ -47,6 +47,15 @@ describe("router", () => {
       expect(parseRoute(routeHash(route))).toEqual(route);
     }
   });
+
+  it("remembers the last network and clears one the config no longer lists", () => {
+    window.localStorage.clear();
+    rememberNetwork("bitcoin");
+    expect(window.localStorage.getItem(LAST_NETWORK_KEY)).toBe("bitcoin");
+    expect(storedNetwork(["ethereum", "bitcoin"])).toBe("bitcoin");
+    expect(storedNetwork(["ethereum"])).toBeNull();
+    expect(window.localStorage.getItem(LAST_NETWORK_KEY)).toBeNull();
+  });
 });
 
 describe("provenance", () => {
@@ -111,6 +120,16 @@ describe("block page", () => {
           min: null,
           max: null,
           note: "average over every transaction receipt in the block",
+          second: {
+            samples: 1,
+            average: "163386000000000",
+            average_gwei: "163 386.000",
+            base_fee: "1000000000",
+            median_priority_fee: "2000000000",
+            note: "every transaction priced from the full block",
+          },
+          agree: false,
+          comparison: "the two fee averages disagree by more than 1% and neither is picked",
         },
         extra: { logs_bloom_bytes: 256 },
       },
@@ -120,7 +139,10 @@ describe("block page", () => {
     render(<BlockPage chain="ethereum" id="3" />);
     await waitFor(() => expect(screen.getByText("#3")).toBeTruthy());
     expect(screen.getByText("12.252 gwei")).toBeTruthy();
-    expect(screen.getByText("average over every transaction receipt in the block")).toBeTruthy();
+    expect(screen.getByText(/average over every transaction receipt in the block/)).toBeTruthy();
+    expect(screen.getByText("average fee (second source)")).toBeTruthy();
+    expect(screen.getByText("163 386.000 gwei")).toBeTruthy();
+    expect(screen.getByText(/neither is picked/)).toBeTruthy();
     expect(screen.getByText(/answered by/)).toBeTruthy();
   });
 });
@@ -187,6 +209,30 @@ describe("quorum panel", () => {
       agree: false,
       groups: { aaa: ["127.0.0.1:8546"], bbb: ["127.0.0.1:8545"] },
       answers: [],
+      history: [
+        {
+          at: 1760000000,
+          call: "block",
+          value: "3",
+          agree: false,
+          answered: 2,
+          participants: 2,
+          disagreed: ["127.0.0.1:8546", "127.0.0.1:8545"],
+          failed: [],
+          digests: { "127.0.0.1:8546": "aaa", "127.0.0.1:8545": "bbb" },
+        },
+        {
+          at: 1759999900,
+          call: "blockNumber",
+          value: "",
+          agree: true,
+          answered: 2,
+          participants: 2,
+          disagreed: [],
+          failed: [],
+          digests: { "127.0.0.1:8546": "ccc", "127.0.0.1:8545": "ccc" },
+        },
+      ],
       summaries: [
         {
           endpoint: "127.0.0.1:8546",
@@ -211,6 +257,8 @@ describe("quorum panel", () => {
     const { fireEvent } = await import("@testing-library/dom");
     fireEvent.click(screen.getByRole("button", { name: /ask 2 endpoints/i }));
     await waitFor(() => expect(screen.getByText(/The endpoints disagree/)).toBeTruthy());
+    expect(screen.getByText(/disagreed:/)).toBeTruthy();
+    expect(screen.getByText(/all 2 agreed/)).toBeTruthy();
     expect(screen.getByText("aaa")).toBeTruthy();
     expect(screen.getByText("bbb")).toBeTruthy();
   });

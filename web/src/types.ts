@@ -68,10 +68,20 @@ export type BlockBody = {
   fee?: {
     samples: number;
     average: string | null;
-    average_gwei: string | null;
+    average_gwei?: string | null;
     min: string | null;
     max: string | null;
     note: string;
+    second?: {
+      samples: number;
+      average: string;
+      average_gwei: string | null;
+      base_fee: string | null;
+      median_priority_fee: string | null;
+      note: string;
+    } | null;
+    agree?: boolean | null;
+    comparison?: string;
   };
   miner?: string | null;
   difficulty?: number | null;
@@ -136,6 +146,18 @@ export type QuorumAnswer = {
   summary: unknown;
 };
 
+export type QuorumHistoryEntry = {
+  at: number;
+  call: string;
+  value: string;
+  agree: boolean | null;
+  answered: number;
+  participants: number;
+  disagreed: string[];
+  failed: string[];
+  digests: Record<string, string | null>;
+};
+
 export type QuorumPayload = {
   view: "quorum";
   chain: string;
@@ -149,6 +171,7 @@ export type QuorumPayload = {
   groups: Record<string, string[]>;
   answers: { endpoint: string; ok: boolean; ms: number; digest: string | null; error?: string }[];
   summaries: QuorumAnswer[];
+  history: QuorumHistoryEntry[];
 };
 
 export type SearchPayload = {
