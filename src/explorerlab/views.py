@@ -16,6 +16,7 @@ from __future__ import annotations
 import base64
 import binascii
 import re
+from datetime import datetime, timezone
 from typing import Any
 
 from chainlab.adapters.base import ChainAdapter
@@ -371,6 +372,87 @@ def _solana_block(adapter: ChainAdapter, source: Source, identifier: int | str) 
         "fee": {"samples": 0, "average": None, "min": None, "max": None,
                 "note": "a Solana node reports the fee per transaction, not a per-block average"},
     }
+
+
+def _markdown_cell(value: Any) -> str:
+    """One table cell: a missing value is a dash, and a pipe cannot break the row."""
+    if value is None:
+        return "—"
+    return str(value).replace("\r", " ").replace("\n", " ").replace("|", "\\|")
+
+
+def block_markdown(payload: dict[str, Any]) -> str:
+    """A block view as Markdown, with the fields the block page shows.
+
+    For pasting into a review or an issue, where the JSON payload is noise and
+    a screenshot cannot be searched. The source endpoint stays in, because a
+    pasted block that does not say which node answered is only half a citation.
+    """
+    block = payload.get("block") or {}
+    chain = payload.get("chain") or "unknown"
+    height = block.get("height")
+    title = f"# {chain} block {height}" if height is not None else f"# {chain} block"
+    timestamp = block.get("timestamp")
+    when = (
+        datetime.fromtimestamp(timestamp, tz=timezone.utc).isoformat().replace("+00:00", "Z")
+        if isinstance(timestamp, (int, float)) and not isinstance(timestamp, bool)
+        else None
+    )
+    rows: list[tuple[str, Any]] = [
+        ("height", height),
+        ("hash", block.get("hash")),
+        ("parent", block.get("parent_hash")),
+        ("time", when),
+        ("transactions", block.get("tx_count")),
+        ("size", block.get("size")),
+    ]
+    gas = block.get("gas")
+    if isinstance(gas, dict):
+        utilization = gas.get("utilization")
+        rows += [
+            ("gas used", gas.get("used")),
+            ("gas limit", gas.get("limit")),
+            (
+                "utilisation",
+                f"{utilization * 100:.1f}%" if isinstance(utilization, (int, float)) else None,
+            ),
+            (
+                "base fee",
+                f"{gas['base_fee_gwei']} gwei" if gas.get("base_fee_gwei") else gas.get("base_fee"),
+            ),
+        ]
+    fee = block.get("fee")
+    if isinstance(fee, dict):
+        rows += [
+            (
+                "average fee",
+                f"{fee['average_gwei']} gwei" if fee.get("average_gwei") else fee.get("average"),
+            ),
+            ("fee samples", fee.get("note")),
+        ]
+    extra = block.get("extra")
+    if isinstance(extra, dict):
+        rows += [
+            (key.replace("_", " "), value)
+            for key, value in extra.items()
+            if value is not None
+        ]
+    source = payload.get("source")
+    if isinstance(source, dict) and source.get("endpoint"):
+        rows.append(("source", source["endpoint"]))
+
+    lines = [title, "", "| field | value |", "| --- | --- |"]
+    lines += [f"| {_markdown_cell(label)} | {_markdown_cell(value)} |" for label, value in rows]
+    txids = list(block.get("txids") or [])
+    tx_count = block.get("tx_count")
+    lines += ["", f"## Transactions ({tx_count if tx_count is not None else len(txids)})", ""]
+    if txids:
+        lines += [f"{index}. `{txid}`" for index, txid in enumerate(txids)]
+        if isinstance(tx_count, int) and tx_count > len(txids):
+            lines += ["", f"_first {len(txids)} of {tx_count} shown_"]
+    else:
+        lines.append("No transactions in this block.")
+    return "\n".join(lines) + "\n"
 
 
 # -- transactions ---------------------------------------------------------

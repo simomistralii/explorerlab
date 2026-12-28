@@ -289,6 +289,23 @@ read-only by construction: the allowlist in chainlab refuses
 
 </details>
 
+<details>
+<summary><b>A block as Markdown, by hand</b></summary>
+
+Add `?format=markdown` to a block route and the answer carries the same fields
+the block page shows — height, hash, parent, time, transactions, gas and fee
+where the chain has them, and the source endpoint — as Markdown in its
+`markdown` field, ready to paste into a review or an issue:
+
+```console
+$ curl 'http://127.0.0.1:8090/api/network/ethereum/block/3?format=markdown'
+```
+
+`format=json` (or no `format` at all) is the payload the page itself reads;
+any other format is refused with a 400 before a node is asked.
+
+</details>
+
 ## ⟡ Limits, plainly
 
 * **A browser is not a hardware wallet**, and this is not a wallet at all: no
