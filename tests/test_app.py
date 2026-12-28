@@ -151,6 +151,36 @@ def test_a_block_route_returns_the_view_and_its_source(tmp_path: Path) -> None:
     assert payload["source"]["endpoint"] == "127.0.0.1:8545"
 
 
+def test_a_block_route_can_answer_in_markdown(tmp_path: Path) -> None:
+    path = _config(tmp_path, {"ethereum": {"endpoint": "http://127.0.0.1:8545"}})
+    adapter = adapter_for(
+        "ethereum",
+        [{"method": "eth_getBlockByNumber", "params": ["0x3", False], "result": EVM_BLOCK}],
+    )
+    app = ExplorerApp(config_path=path, adapters={"ethereum": adapter})
+    status, payload = app.handle(
+        "GET", "/api/network/ethereum/block/3", {"format": ["markdown"]}
+    )
+    assert status == 200
+    assert payload["format"] == "markdown"
+    markdown = payload["markdown"]
+    assert markdown.startswith("# ethereum block 3")
+    assert "| height | 3 |" in markdown
+    assert EVM_BLOCK["hash"] in markdown
+    assert EVM_BLOCK["parentHash"] in markdown
+    assert "| transactions | 0 |" in markdown
+
+
+def test_an_unknown_block_format_is_a_400_before_any_node_is_asked(tmp_path: Path) -> None:
+    path = _config(tmp_path, {"ethereum": {"endpoint": "http://127.0.0.1:8545"}})
+    app = ExplorerApp(config_path=path, adapters={"ethereum": StatusStub("ethereum", 5)})
+    status, payload = app.handle(
+        "GET", "/api/network/ethereum/block/3", {"format": ["yaml"]}
+    )
+    assert status == 400
+    assert "format" in payload["error"]["message"]
+
+
 def test_a_bad_block_identifier_is_a_400(tmp_path: Path) -> None:
     path = _config(tmp_path, {"ethereum": {"endpoint": "http://127.0.0.1:8545"}})
     app = ExplorerApp(config_path=path, adapters={"ethereum": StatusStub("ethereum", 5)})

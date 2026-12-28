@@ -78,6 +78,11 @@ cd explorerlab && pip install -e . && cd web && npm ci && npm run build && cd ..
 ```
 
 `python -m explorerlab` works as well as the `explorerlab` command.
+`explorerlab serve --print-url` keeps the usual startup lines and adds one
+more once the server is bound: the exact URL of the current block on the
+first network that answers (for example
+`http://127.0.0.1:8090/#/ethereum/block/12345`), for scripts. If no network
+answers, it says so on stderr instead of inventing a height.
 
 **From a UOL program.** [UOL](https://github.com/simomistralii/uol) writes this
 file from the nodes a program declares, so the explorer shows exactly what that
