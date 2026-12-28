@@ -5,7 +5,7 @@ import { BlockPage } from "./pages/Block";
 import { AddressPage } from "./pages/Address";
 import { QuorumPanel } from "./QuorumPanel";
 import { Search } from "./App";
-import { parseRoute, routeHash } from "./router";
+import { LAST_NETWORK_KEY, parseRoute, rememberNetwork, routeHash, storedNetwork } from "./router";
 import { formatTime, groupDigits, shortHash } from "./format";
 import type { BlockView, QuorumPayload, AddressView, Source } from "./types";
 
