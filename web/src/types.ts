@@ -146,6 +146,18 @@ export type QuorumAnswer = {
   summary: unknown;
 };
 
+export type QuorumHistoryEntry = {
+  at: number;
+  call: string;
+  value: string;
+  agree: boolean | null;
+  answered: number;
+  participants: number;
+  disagreed: string[];
+  failed: string[];
+  digests: Record<string, string | null>;
+};
+
 export type QuorumPayload = {
   view: "quorum";
   chain: string;
@@ -159,6 +171,7 @@ export type QuorumPayload = {
   groups: Record<string, string[]>;
   answers: { endpoint: string; ok: boolean; ms: number; digest: string | null; error?: string }[];
   summaries: QuorumAnswer[];
+  history: QuorumHistoryEntry[];
 };
 
 export type SearchPayload = {

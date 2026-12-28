@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 from chainlab.config import default_config_path
 from chainlab.errors import ChainlabError
@@ -26,11 +27,43 @@ def _app(args: argparse.Namespace) -> ExplorerApp:
     return ExplorerApp(config_path=default_config_path())
 
 
+def _print_url(app: ExplorerApp, address: tuple[str, int]) -> None:
+    """Print the exact URL of the current block, for a script to read.
+
+    Called once the server is bound, so the port is the bound one even when
+    ``--port 0`` asked the OS to pick. The network is the first configured
+    one that answered, at the height it answered with; when none answered
+    there is no height to print, so say that instead of inventing one.
+    """
+    host, port = address
+    if host in ("0.0.0.0", ""):
+        host = "127.0.0.1"
+    elif host == "::":
+        host = "::1"
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    try:
+        networks = app.networks_payload()["networks"]
+    except Exception as exc:  # noqa: BLE001 - a failed probe must not stop serving
+        print(f"--print-url: could not ask the networks: {exc}", file=sys.stderr, flush=True)
+        return
+    for entry in networks:
+        status = entry["status"]
+        height = status.get("height")
+        if status.get("state") == "ok" and height is not None:
+            chain = quote(str(entry["chain"]), safe="")
+            print(f"http://{host}:{port}/#/{chain}/block/{height}", flush=True)
+            return
+    print("--print-url: no network answered, so there is no block URL to print",
+          file=sys.stderr, flush=True)
+
+
 def _serve(args: argparse.Namespace) -> int:
     from explorerlab.server import serve
 
     app = _app(args)
-    serve(app, args.host, args.port, web_root=args.web_root)
+    on_ready = (lambda address: _print_url(app, address)) if args.print_url else None
+    serve(app, args.host, args.port, web_root=args.web_root, on_ready=on_ready)
     return 0
 
 
@@ -86,6 +119,12 @@ def main(argv: list[str] | None = None) -> int:
     serve_parser.add_argument("--port", type=_port, default=8090)
     serve_parser.add_argument("--config", default=None)
     serve_parser.add_argument("--web-root", default=None)
+    serve_parser.add_argument(
+        "--print-url",
+        action="store_true",
+        help="once bound, also print the exact URL of the current block on the "
+        "first network that answers, for scripts",
+    )
     serve_parser.set_defaults(func=_serve)
 
     check_parser = sub.add_parser("check", help="ask every configured node for its height")
