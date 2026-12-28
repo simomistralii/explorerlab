@@ -2,11 +2,9 @@
 
 ### Added
 
-- A second source for the EVM block average fee: every transaction priced
-  from the full block plus `eth_feeHistory`, shown next to the receipt-sample
-  average when the two disagree by more than 1%, with a line saying which is
-  which. When the node will not answer the second source, the page says only
-  one number is shown and why.
+- Keyboard-first search: `/` focuses the search box from anywhere that is
+  not already a text field, `Esc` clears it, and Enter opens the result as
+  before.
 
 ## 0.2.1 (2026-12-21)
 
