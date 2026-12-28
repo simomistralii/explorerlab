@@ -79,6 +79,20 @@ cd explorerlab && pip install -e . && cd web && npm ci && npm run build && cd ..
 
 `python -m explorerlab` works as well as the `explorerlab` command.
 
+**From a UOL program.** [UOL](https://github.com/simomistralii/uol) writes this
+file from the nodes a program declares, so the explorer shows exactly what that
+program reads, from the nodes it trusts:
+
+```bash
+uol explorer wallet.uol --out explorerlab.json   # one network per node, fallback URLs kept
+explorerlab serve --config explorerlab.json
+```
+
+The file names the program and its SHA-256 (`generated_by`, shown by
+`/api/config`, and marked `edited` once you change an endpoint from the page).
+It holds no key and no credential: node credentials stay in this explorer's
+environment, as they do for a file you write by hand.
+
 Two nodes is all you need to see the interesting part:
 
 ```bash

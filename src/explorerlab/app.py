@@ -461,6 +461,7 @@ class ExplorerApp:
             )
         return {
             "config_path": str(self.config_path),
+            "generated_by": self.generated_by(),
             "chains": chains,
             "policy": {
                 "hosted_providers_and_explorers_refused": len(BLOCKED_HOST_PATTERNS),
@@ -473,6 +474,26 @@ class ExplorerApp:
             },
             "read_only": True,
         }
+
+    def generated_by(self) -> dict[str, Any] | None:
+        """Where the config file came from, when a tool wrote it: ``uol explorer``
+        writes the program's file name and SHA-256, so the explorer can say whose
+        nodes it reads. Only those plain fields are shown; anything else is ignored."""
+        try:
+            payload = json.loads(self.config_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        origin = payload.get("generated_by") if isinstance(payload, dict) else None
+        if not isinstance(origin, dict):
+            return None
+        shown: dict[str, Any] = {
+            key: origin[key] for key in ("tool", "program", "sha256")
+            if isinstance(origin.get(key), str) and len(origin[key]) <= 200
+        }
+        if not shown:
+            return None
+        shown["edited"] = origin.get("edited") is True
+        return shown
 
     def update_endpoints(self, query: Mapping[str, Sequence[str]]) -> dict[str, Any]:
         chain = _query_one(query, "chain")
@@ -501,6 +522,10 @@ class ExplorerApp:
             raise ConfigError(f"{self.config_path}: chains.{chain} must be an object")
         entry["endpoints"] = urls
         entry.pop("endpoint", None)
+        origin = payload.get("generated_by")
+        if isinstance(origin, dict):
+            # the file no longer says only what the tool wrote; keep that visible
+            origin["edited"] = True
         self.config_path.parent.mkdir(parents=True, exist_ok=True)
         temporary = self.config_path.with_suffix(self.config_path.suffix + ".tmp")
         temporary.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
